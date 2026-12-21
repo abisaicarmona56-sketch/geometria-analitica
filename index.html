@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Geometría Analítica — Todo en un solo lugar</title>
+  <meta name="description" content="Guía completa e interactiva de geometría analítica: plano cartesiano, recta, circunferencia, parábola, elipse, hipérbola, coordenadas polares y más.">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <link rel="stylesheet" href="css/styles.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+</head>
+<body>
+<button class="menu-btn" id="menuBtn" aria-label="Abrir índice">☰ Índice</button>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <p class="brand">Geometría <span>Analítica</span></p>
+    <p class="tag">Teoría, fórmulas, laboratorios interactivos y ejercicios.</p>
+    <input type="search" id="navSearch" placeholder="Buscar tema…" aria-label="Buscar tema">
+    <nav>
+      <ol id="navList">
+        <li><a href="#plano">Plano cartesiano</a></li>
+        <li><a href="#distancia">Distancia y punto medio</a></li>
+        <li><a href="#division">División de un segmento</a></li>
+        <li><a href="#pendiente">Pendiente e inclinación</a></li>
+        <li><a href="#recta">La línea recta</a></li>
+        <li><a href="#relaciones">Paralelas, perpendiculares e intersección</a></li>
+        <li><a href="#distancia-recta">Distancia punto–recta</a></li>
+        <li><a href="#triangulo">Triángulos y polígonos</a></li>
+        <li><a href="#lugares">Lugares geométricos</a></li>
+        <li><a href="#conicas">Secciones cónicas</a></li>
+        <li><a href="#circunferencia">Circunferencia</a></li>
+        <li><a href="#parabola">Parábola</a></li>
+        <li><a href="#elipse">Elipse</a></li>
+        <li><a href="#hiperbola">Hipérbola</a></li>
+        <li><a href="#general">Ecuación general de 2.º grado</a></li>
+        <li><a href="#transformacion">Traslación y rotación de ejes</a></li>
+        <li><a href="#polares">Coordenadas polares</a></li>
+        <li><a href="#parametricas">Ecuaciones paramétricas</a></li>
+        <li><a href="#espacio">Introducción al espacio 3D</a></li>
+        <li><a href="#formulario">Formulario completo</a></li>
+        <li><a href="#quiz">Autoevaluación</a></li>
+      </ol>
+    </nav>
+  </aside>
+
+  <main>
+    <header class="hero">
+      <h1>Geometría analítica,<br><em>de punta a punta.</em></h1>
+      <p>Estudiar figuras con álgebra y álgebra con figuras. Aquí tienes toda la teoría del curso, las fórmulas que necesitas, ejemplos resueltos y laboratorios donde puedes mover puntos y deslizar parámetros para ver qué pasa.</p>
+      <div class="chips">
+        <span class="chip">21 temas</span><span class="chip">16 laboratorios interactivos</span><span class="chip">Ejemplos resueltos</span><span class="chip">Autoevaluación</span>
+      </div>
+      <p class="hint" style="margin-top:14px">Consejo: en las gráficas puedes <b>arrastrar los puntos</b> y usar la <b>rueda del ratón</b> para acercar o alejar.</p>
+    </header>
+
+    <!-- 1 -->
+    <section class="topic" id="plano">
+      <header><span class="num">01</span><h2>El plano cartesiano</h2></header>
+      <p>René Descartes y Pierre de Fermat (siglo XVII) unieron el álgebra y la geometría: cada punto del plano se identifica con un par ordenado de números reales $(x, y)$. El plano está formado por dos rectas numéricas perpendiculares: el <b>eje de las abscisas</b> ($x$, horizontal) y el <b>eje de las ordenadas</b> ($y$, vertical), que se cortan en el <b>origen</b> $O(0,0)$.</p>
+      <div class="grid-2">
+        <div>
+          <h4>Cuadrantes</h4>
+          <table>
+            <tr><th>Cuadrante</th><th>Signo de $x$</th><th>Signo de $y$</th></tr>
+            <tr><td>I</td><td>$+$</td><td>$+$</td></tr>
+            <tr><td>II</td><td>$-$</td><td>$+$</td></tr>
+            <tr><td>III</td><td>$-$</td><td>$-$</td></tr>
+            <tr><td>IV</td><td>$+$</td><td>$-$</td></tr>
+          </table>
+        </div>
+        <div>
+          <h4>Conceptos clave</h4>
+          <ul>
+            <li><b>Abscisa</b>: la coordenada $x$ (distancia dirigida al eje $y$).</li>
+            <li><b>Ordenada</b>: la coordenada $y$ (distancia dirigida al eje $x$).</li>
+            <li>Los puntos sobre los ejes no pertenecen a ningún cuadrante.</li>
+            <li><b>Segmento dirigido</b>: $\overline{AB} = -\overline{BA}$; su longitud en una recta numérica es $x_B - x_A$.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="lab">
+        <div class="lab-title">Laboratorio · Ubica puntos</div>
+        <div class="lab-body">
+          <canvas class="plot" id="c-plano"></canvas>
+          <div class="controls">
+            <p class="hint">Haz clic en cualquier lugar de la gráfica para colocar un punto. Se redondea a medias unidades.</p>
+            <div class="out" id="o-plano">Haz clic en el plano…</div>
+            <div class="row"><button class="ghost" id="b-plano-clear">Borrar puntos</button></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2 -->
+    <section class="topic" id="distancia">
+      <header><span class="num">02</span><h2>Distancia entre dos puntos y punto medio</h2></header>
+      <p>La distancia entre $P_1(x_1,y_1)$ y $P_2(x_2,y_2)$ se obtiene con el teorema de Pitágoras: los catetos son $|x_2-x_1|$ y $|y_2-y_1|$.</p>
+      <div class="formula"><span class="label">Distancia</span>$$d(P_1,P_2)=\sqrt{(x_2-x_1)^2+(y_2-y_1)^2}$$</div>
+      <div class="formula"><span class="label">Punto medio</span>$$M=\left(\frac{x_1+x_2}{2},\;\frac{y_1+y_2}{2}\right)$$</div>
+      <div class="example"><strong>Ejemplo</strong>
+        Halla la distancia y el punto medio entre $A(-2,3)$ y $B(4,-5)$.
+        <details class="solution"><summary>Ver solución</summary>
+          $d=\sqrt{(4-(-2))^2+(-5-3)^2}=\sqrt{36+64}=\sqrt{100}=10$.<br>
+          $M=\left(\frac{-2+4}{2},\frac{3+(-5)}{2}\right)=(1,-1)$.
+        </details>
+      </div>
+      <div class="tip"><b>Aplicaciones:</b> verificar si un triángulo es isósceles, equilátero o rectángulo (comparando lados y usando Pitágoras), comprobar si tres puntos son colineales ($d_{AB}+d_{BC}=d_{AC}$), o hallar un punto equidistante de otros.</div>
+      <div class="lab">
+        <div class="lab-title">Laboratorio · Arrastra A y B</div>
+        <div class="lab-body">
+          <canvas class="plot" id="c-dist"></canvas>
+          <div class="controls"><div class="out" id="o-dist"></div>
+            <div class="legend"><span><i style="background:#2a5d9f"></i>segmento</span><span><i style="background:#b7791f"></i>catetos</span><span><i style="background:#2f7d4f"></i>punto medio</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3 -->
+    <section class="topic" id="division">
+      <header><span class="num">03</span><h2>División de un segmento en una razón dada</h2></header>
+      <p>El punto $P(x,y)$ divide al segmento dirigido $\overline{P_1P_2}$ en la razón $r=\dfrac{\overline{P_1P}}{\overline{PP_2}}$.</p>
+      <div class="formula"><span class="label">Coordenadas del punto de división</span>$$x=\frac{x_1+r\,x_2}{1+r},\qquad y=\frac{y_1+r\,y_2}{1+r},\qquad r\neq -1$$</div>
+      <ul>
+        <li>Si $r>0$, $P$ está <b>entre</b> $P_1$ y $P_2$ (división interna). Con $r=1$ se obtiene el punto medio.</li>
+        <li>Si $r<0$, $P$ está <b>fuera</b> del segmento (división externa).</li>
+        <li>Si se conoce la razón $m:n$, entonces $r=m/n$ y $P=\left(\frac{n x_1+m x_2}{m+n},\frac{n y_1+m y_2}{m+n}\right)$.</li>
+      </ul>
+      <div class="example"><strong>Ejemplo</strong>
+        Encuentra los puntos de trisección del segmento con extremos $A(-3,1)$ y $B(6,7)$.
+        <details class="solution"><summary>Ver solución</summary>
+          Con $r=\tfrac12$: $x=\frac{-3+\frac12\cdot 6}{\frac32}=0,\;y=\frac{1+\frac12\cdot7}{\frac32}=3 \Rightarrow (0,3)$.<br>
+          Con $r=2$: $x=\frac{-3+12}{3}=3,\;y=\frac{1+14}{3}=5 \Rightarrow (3,5)$.
+        </details>
+      </div>
+      <div class="lab">
+        <div class="lab-title">Laboratorio · Razón r</div>
+        <div class="lab-body">
+          <canvas class="plot" id="c-div"></canvas>
+          <div class="controls">
+            <label>r <input type="range" id="s-div-r" min="-5" max="5" step="0.1" value="2"><span class="v" id="v-div-r"></span></label>
+            <div class="out" id="o-div"></div>
+            <p class="hint">Arrastra $P_1$ y $P_2$. Observa qué pasa cuando $r$ es negativo o tiende a $-1$.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4 -->
+    <section class="topic" id="pendiente">
+      <header><span class="num">04</span><h2>Pendiente y ángulo de inclinación</h2></header>
+      <p>El <b>ángulo de inclinación</b> $\theta$ de una recta es el que forma con el eje $x$ positivo, medido en sentido antihorario ($0^\circ \le \theta < 180^\circ$). La <b>pendiente</b> es su tangente.</p>
+      <div class="formula"><span class="label">Pendiente</span>$$m=\tan\theta=\frac{y_2-y_1}{x_2-x_1}=\frac{\Delta y}{\Delta x},\qquad x_1\ne x_2$$</div>
+      <div class="table-wrap"><table>
+        <tr><th>Pendiente</th><th>Ángulo</th><th>Comportamiento</th></tr>
+        <tr><td>$m>0$</td><td>$0^\circ<\theta<90^\circ$</td><td>Creciente (sube de izquierda a derecha)</td></tr>
+        <tr><td>$m<0$</td><td>$90^\circ<\theta<180^\circ$</td><td>Decreciente</td></tr>
+        <tr><td>$m=0$</td><td>$\theta=0^\circ$</td><td>Horizontal</td></tr>
+        <tr><td>No definida</td><td>$\theta=90^\circ$</td><td>Vertical</td></tr>
+      </table></div>
+      <div class="tip">Para obtener el ángulo: $\theta=\arctan m$ y, si $m<0$, suma $180^\circ$.</div>
+      <div class="lab">
+        <div class="lab-title">Laboratorio · Pendiente</div>
+        <div class="lab-body">
+          <canvas class="plot" id="c-pend"></canvas>
+          <div class="controls"><div class="out" id="o-pend"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5 -->
+    <section class="topic" id="recta">
+      <header><span class="num">05</span><h2>La línea recta</h2></header>
+      <p>La recta es el lugar geométrico de los puntos tales que, tomados dos cualesquiera, la pendiente calculada con ellos es siempre la misma. Su ecuación es de <b>primer grado</b> en $x$ y $y$.</p>
+      <div class="grid-2">
+        <div class="formula"><span class="label">Punto–pendiente</span>$$y-y_1=m(x-x_1)$$</div>
+        <div class="formula"><span class="label">Pendiente–ordenada al origen</span>$$y=mx+b$$</div>
+        <div class="formula"><span class="label">Dos puntos (cartesiana)</span>$$\frac{y-y_1}{x-x_1}=\frac{y_2-y_1}{x_2-x_1}$$</div>
+        <div class="formula"><span class="label">Simétrica (abscisa y ordenada al origen)</span>$$\frac{x}{a}+\frac{y}{b}=1$$</div>
+        <div class="formula"><span class="label">General</span>$$Ax+By+C=0,\quad m=-\frac{A}{B},\; b=-\frac{C}{B},\; a=-\frac{C}{A}$$</div>
+        <div class="formula"><span class="label">Normal (Hesse)</span>$$x\cos\omega+y\sin\omega-p=0$$<span class="hint">Se obtiene dividiendo la general entre $\pm\sqrt{A^2+B^2}$ (signo opuesto a $C$).</span></div>
+      </div>
+      <p><b>Casos especiales:</b> recta horizontal $y=k$; recta vertical $x=h$; recta por el origen $y=mx$.</p>
+      <div class="example"><strong>Ejemplo</strong>
+        Halla la ecuación de la recta que pasa por $A(1,2)$ y $B(4,8)$ en todas sus formas.
+        <details class="solution"><summary>Ver solución</summary>
+          $m=\frac{8-2}{4-1}=2$. Punto–pendiente: $y-2=2(x-1)$. Pendiente–ordenada: $y=2x$ ($b=0$).
+          General: $2x-y=0$. Como pasa por el origen, no tiene forma simétrica.
+        </details>
+      </div>
+      <div class="lab">
+        <div class="lab-title">Laboratorio · Recta por dos puntos (todas las formas)</div>
+        <div class="lab-body">
+          <canvas class="plot" id="c-recta"></canvas>
+          <div class="controls"><div class="out" id="o-recta"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6 -->
+    <section class="topic" id="relaciones">
+      <header><span class="num">06</span><h2>Paralelas, perpendiculares, ángulo e intersección</h2></header>
+      <div class="grid-2">
+        <div class="formula"><span class="label">Paralelas</span>$$L_1\parallel L_2 \iff m_1=m_2$$</div>
+        <div class="formula"><span class="label">Perpendiculares</span>$$L_1\perp L_2 \iff m_1\cdot m_2=-1$$</div>
+      </div>
+      <div class="formula"><span class="label">Ángulo entre dos rectas (de L₁ a L₂, antihorario)</span>$$\tan\alpha=\frac{m_2-m_1}{1+m_1m_2}$$</div>
+      <p>En forma general $A_1x+B_1y+C_1=0$ y $A_2x+B_2y+C_2=0$: son paralelas si $\frac{A_1}{A_2}=\frac{B_1}{B_2}$, coincidentes si además $\frac{A_1}{A_2}=\frac{C_1}{C_2}$, y perpendiculares si $A_1A_2+B_1B_2=0$.</p>
+      <p>El <b>punto de intersección</b> se obtiene resolviendo el sistema de ecuaciones (sustitución, igualación, eliminación o Cramer):</p>
+      <div class="formula"><span class="label">Regla de Cramer</span>$$x=\frac{B_1C_2-B_2C_1}{A_1B_2-A_2B_1},\qquad y=\frac{A_2C_1-A_1C_2}{A_1B_2-A_2B_1}$$</div>
+      <div class="example"><strong>Ejemplo</strong>
+        Encuentra la recta perpendicular a $3x-4y+7=0$ que pasa por $(2,-1)$.
+        <details class="solution"><summary>Ver solución</summary>
+          $m_1=\frac34 \Rightarrow m_2=-\frac43$. $y+1=-\frac43(x-2)\Rightarrow 3y+3=-4x+8 \Rightarrow 4x+3y-5=0$.
+        </details>
+      </div>
+      <div class="lab">
+        <div class="lab-title">Laboratorio · Dos rectas</div>
+        <div class="lab-body">
+          <canvas class="plot" id="c-rel"></canvas>
+          <div class="controls">
+            <label>m₁ <input type="range" id="s-rel-m1" min="-5" max="5" step="0.1" value="1"><span class="v" id="v-rel-m1"></span></label>
+            <label>b₁ <input type="range" id="s-rel-b1" min="-8" max="8" step="0.5" value="1"><span class="v" id="v-rel-b1"></span></label>
+            <label>m₂ <input type="range" id="s-rel-m2" min="-5" max="5" step="0.1" value="-1"><span class="v" id="v-rel-m2"></span></label>
+            <label>b₂ <input type="range" id="s-rel-b2" min="-8" max="8" step="0.5" value="-2"><span class="v" id="v-rel-b2"></span></label>
+            <div class="row"><button class="ghost" id="b-rel-par">Hacer paralelas</button><button class="ghost" id="b-rel-perp">Hacer perpendiculares</button></div>
+            <div class="out" id="o-rel"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7 -->
+    <section class="topic" id="distancia-recta">
+      <header><span class="num">07</span><h2>Distancia de un punto a una recta</h2></header>
+      <div class="formula"><span class="label">Punto P(x₁, y₁) a la recta Ax + By + C = 0</span>$$d=\frac{|Ax_1+By_1+C|}{\sqrt{A^2+B^2}}$$</div>
+      <div class="formula"><span class="label">Entre rectas paralelas Ax + By + C₁ = 0 y Ax + By + C₂ = 0</span>$$d=\frac{|C_2-C_1|}{\sqrt{A^2+B^2}}$$</div>
+      <div class="formula"><span class="label">Bisectrices de los ángulos entre dos rectas</span>$$\frac{A_1x+B_1y+C_1}{\sqrt{A_1^2+B_1^2}}=\pm\frac{A_2x+B_2y+C_2}{\sqrt{A_2^2+B_2^2}}$$</div>
+      <div class="example"><strong>Ejemplo</strong>
+        Calcula la distancia del punto $(3,-2)$ a la recta $4x-3y+12=0$.
+        <details class="solution"><summary>Ver solución</summary>
+          $d=\frac{|4(3)-3(-2)+12|}{\sqrt{16+9}}=\frac{|12+6+12|}{5}=\frac{30}{5}=6$.
+        </details>
+      </div>
+      <div class="lab">
+        <div class="lab-title">Laboratorio · Distancia punto–recta</div>
+        <div class="lab-body">
+          <canvas class="plot" id="c-dpr"></canvas>
+          <div class="controls">
+            <label>A <input type="range" id="s-dpr-A" min="-5" max="5" step="0.5" value="1"><span class="v" id="v-dpr-A"></span></label>
+            <label>B <input type="range" id="s-dpr-B" min="-5" max="5" step="0.5" value="-2"><span class="v" id="v-dpr-B"></span></label>
+            <label>C <input type="range" id="s-dpr-C" min="-10" max="10" step="0.5" value="2"><span class="v" id="v-dpr-C"></span></label>
+            <div class="out" id="o-dpr"></div>
+            <p class="hint">Arrastra el punto $P$.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8 -->
+    <section class="topic" id="triangulo">
+      <header><span class="num">08</span><h2>Triángulos y polígonos</h2></header>
+      <div class="formula"><span class="label">Área de un triángulo (determinante)</span>$$\mathcal A=\frac12\left|\begin{vmatrix}x_1&y_1&1\\x_2&y_2&1\\x_3&y_3&1\end{vmatrix}\right|=\frac12\left|x_1(y_2-y_3)+x_2(y_3-y_1)+x_3(y_1-y_2)\right|$$</div>
+      <div class="formula"><span class="label">Área de un polígono (fórmula de la agujeta / Gauss)</span>$$\mathcal A=\frac12\left|\sum_{i=1}^{n}(x_iy_{i+1}-x_{i+1}y_i)\right|,\quad (x_{n+1},y_{n+1})=(x_1,y_1)$$<span class="hint">Los vértices deben listarse en orden (horario o antihorario). Si el área es 0, los tres puntos son colineales.</span></div>
+      <h3>Rectas y puntos notables</h3>
+      <div class="table-wrap"><table>
+        <tr><th>Rectas</th><th>Se cortan en</th><th>Propiedad / fórmula</th></tr>
+        <tr><td>Medianas (vértice → punto medio del lado opuesto)</td><td><b>Baricentro</b> (centroide) $G$</td><td>$G=\left(\frac{x_1+x_2+x_3}{3},\frac{y_1+y_2+y_3}{3}\right)$; divide cada mediana en razón $2:1$.</td></tr>
+        <tr><td>Mediatrices (perpendicular por el punto medio de cada lado)</td><td><b>Circuncentro</b> $O$</td><td>Equidista de los vértices: centro de la circunferencia circunscrita.</td></tr>
+        <tr><td>Alturas (vértice ⟂ lado opuesto)</td><td><b>Ortocentro</b> $H$</td><td>$O$, $G$ y $H$ están alineados (recta de Euler) con $\overline{HG}=2\,\overline{GO}$.</td></tr>
+        <tr><td>Bisectrices de los ángulos</td><td><b>Incentro</b> $I$</td><td>$I=\frac{a\,A+b\,B+c\,C}{a+b+c}$ ($a,b,c$: lados opuestos). Centro de la circunferencia inscrita, $r=\mathcal A/s$.</td></tr>
+      </table></div>
+      <div class="lab">
+        <div class="lab-title">Laboratorio · Triángulo y puntos notables</div>
+        <div class="lab-body">
+          <canvas class="plot" id="c-tri"></canvas>
+          <div class="controls">
+            <div class="row">
+              <label style="display:flex;gap:6px"><input type="checkbox" id="k-tri-G" checked> Baricentro</label>
+              <label style="display:flex;gap:6px"><input type="checkbox" id="k-tri-O" checked> Circuncentro</label>
+              <label style="display:flex;gap:6px"><input type="checkbox" id="k-tri-H"> Ortocentro</label>
+              <label style="display:flex;gap:6px"><input type="checkbox" id="k-tri-I"> Incentro</label>
+              <label style="display:flex;gap:6px"><input type="checkbox" id="k-tri-E"> Recta de Euler</label>
+            </div>
+            <div class="out" id="o-tri"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 9 -->
+    <section class="topic" id="lugares">
+      <header><span class="num">09</span><h2>Lugares geométricos</h2></header>
+      <p>Un <b>lugar geométrico</b> es el conjunto de todos los puntos que cumplen una condición. La geometría analítica resuelve dos problemas fundamentales:</p>
+      <ol>
+        <li><b>Dada una ecuación, trazar su gráfica</b> (discusión de la curva).</li>
+        <li><b>Dada una condición geométrica, encontrar su ecuación.</b></li>
+      </ol>
+      <h3>Discusión de una curva</h3>
+      <ol>
+        <li><b>Intersecciones</b> con los ejes: haz $y=0$ para cortes con $x$; $x=0$ para cortes con $y$.</li>
+        <li><b>Simetría</b>: respecto al eje $x$ si al cambiar $y\to -y$ la ecuación no cambia; respecto al eje $y$ con $x\to -x$; respecto al origen con ambos cambios.</li>
+        <li><b>Extensión</b>: valores de $x$ y $y$ para los que la ecuación tiene sentido real.</li>
+        <li><b>Asíntotas</b> verticales y horizontales.</li>
+        <li><b>Tabulación</b> y trazado.</li>
+      </ol>
+      <div class="example"><strong>Ejemplo</strong>
+        Encuentra el lugar geométrico de los puntos que equidistan de $A(1,2)$ y $B(5,-4)$.
+        <details class="solution"><summary>Ver solución</summary>
+          $(x-1)^2+(y-2)^2=(x-5)^2+(y+4)^2 \Rightarrow -2x+1-4y+4=-10x+25+8y+16$<br>
+          $\Rightarrow 8x-12y-36=0 \Rightarrow 2x-3y-9=0$. Es la <b>mediatriz</b> del segmento $AB$.
+        </details>
+      </div>
+    </section>
+
+    <!-- 10 -->
+    <section class="topic" id="conicas">
+      <header><span class="num">10</span><h2>Secciones cónicas</h2></header>
+      <p>Las cónicas son las curvas que resultan de cortar un cono circular doble con un plano. También pueden definirse con un <b>foco</b> $F$, una <b>directriz</b> $D$ y la <b>excentricidad</b> $e$: son los puntos $P$ tales que $\dfrac{d(P,F)}{d(P,D)}=e$.</p>
+      <div class="grid-3">
+        <div class="formula def"><span class="label">e = 0</span>Circunferencia (plano perpendicular al eje)</div>
+        <div class="formula def"><span class="label">0 &lt; e &lt; 1</span>Elipse (plano inclinado que corta todas las generatrices)</div>
+        <div class="formula def"><span class="label">e = 1</span>Parábola (plano paralelo a una generatriz)</div>
+        <div class="formula def"><span class="label">e &gt; 1</span>Hipérbola (plano que corta ambas hojas del cono)</div>
+        <div class="formula def"><span class="label">Degeneradas</span>Punto, una recta o dos rectas (el plano pasa por el vértice)</div>
+        <div class="formula def"><span class="label">Ecuación general</span>$Ax^2+Bxy+Cy^2+Dx+Ey+F=0$</div>
+      </div>
+    </section>
+
+    <!-- 11 -->
+    <section class="topic" id="circunferencia">
+      <header><span class="num">11</span><h2>La circunferencia</h2></header>
+      <p>Lugar geométrico de los puntos que equidistan (distancia $r$, el <b>radio</b>) de un punto fijo $C(h,k)$, el <b>centro</b>.</p>
+      <div class="grid-2">
+        <div class="formula"><span class="label">Canónica (centro en el origen)</span>$$x^2+y^2=r^2$$</div>
+        <div class="formula"><span class="label">Ordinaria (centro C(h,k))</span>$$(x-h)^2+(y-k)^2=r^2$$</div>
+      </div>
+      <div class="formula"><span class="label">General</span>$$x^2+y^2+Dx+Ey+F=0,\qquad h=-\frac D2,\; k=-\frac E2,\; r=\frac12\sqrt{D^2+E^2-4F}$$</div>
+      <ul>
+        <li>Si $D^2+E^2-4F>0$: circunferencia real. Si $=0$: un punto. Si $<0$: no hay lugar geométrico real (imaginaria).</li>
+        <li>Para pasar de la general a la ordinaria se <b>completa el cuadrado</b>.</li>
+        <li>Circunferencia por tres puntos: sustituir cada punto en la general y resolver el sistema para $D,E,F$.</li>
+        <li><b>Recta tangente</b> en $P_1(x_1,y_1)$ de $x^2+y^2=r^2$: $x_1x+y_1y=r^2$. En general, es perpendicular al radio $CP_1$.</li>
+      </ul>
+      <div class="example"><strong>Ejemplo</strong>
+        Encuentra el centro y el radio de $x^2+y^2-6x+4y-12=0$.
+        <details class="solution"><summary>Ver solución</summary>
+          $(x^2-6x+9)+(y^2+4y+4)=12+9+4 \Rightarrow (x-3)^2+(y+2)^2=25$. Centro $(3,-2)$, radio $5$.
+        </details>
+      </div>
+      <div class="lab">
+        <div class="lab-title">Laboratorio · Circunferencia</div>
+        <div class="lab-body">
+          <canvas class="plot" id="c-circ"></canvas>
+          <div class="controls">
+            <label>h <input type="range" id="s-circ-h" min="-8" max="8" step="0.5" value="2"><span class="v" id="v-circ-h"></span></label>
+            <label>k <input type="range" id="s-circ-k" min="-8" max="8" step="0.5" value="-1"><span class="v" id="v-circ-k"></span></label>
+            <label>r <input type="range" id="s-circ-r" min="0.5" max="9" step="0.5" value="4"><span class="v" id="v-circ-r"></span></label>
+            <label style="display:flex;gap:6px"><input type="checkbox" id="k-circ-t" checked> Mostrar tangente en el punto T (arrástralo)</label>
+            <div class="out" id="o-circ"></div>
+            <h4>Calculadora: de la forma general a la ordinaria</h4>
+            <div class="row calc">$x^2+y^2+$<input type="number" id="i-circ-D" value="-6">$x+$<input type="number" id="i-circ-E" value="4">$y+$<input type="number" id="i-circ-F" value="-12">$=0$</div>
+            <div class="row"><button id="b-circ-calc">Calcular y graficar</button></div>
+            <div class="out" id="o-circ-calc"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 12 -->
+    <section class="topic" id="parabola">
+      <header><span class="num">12</span><h2>La parábola</h2></header>
+      <p>Lugar geométrico de los puntos que equidistan de un punto fijo (<b>foco</b> $F$) y de una recta fija (<b>directriz</b> $D$). La distancia del vértice al foco es $p$.</p>
+      <div class="table-wrap"><table>
+        <tr><th>Eje</th><th>Ecuación ordinaria</th><th>Foco</th><th>Directriz</th><th>Abre hacia</th></tr>
+        <tr><td>Horizontal</td><td>$(y-k)^2=4p(x-h)$</td><td>$(h+p,\,k)$</td><td>$x=h-p$</td><td>derecha si $p>0$, izquierda si $p<0$</td></tr>
+        <tr><td>Vertical</td><td>$(x-h)^2=4p(y-k)$</td><td>$(h,\,k+p)$</td><td>$y=k-p$</td><td>arriba si $p>0$, abajo si $p<0$</td></tr>
+      </table></div>
+      <ul>
+        <li><b>Vértice</b> $V(h,k)$; <b>eje focal</b>: recta por $V$ y $F$.</li>
+        <li><b>Lado recto</b> (cuerda focal perpendicular al eje): longitud $LR=|4p|$.</li>
+        <li><b>Forma general</b>: $Ax^2+Dx+Ey+F=0$ (eje vertical) o $Cy^2+Dx+Ey+F=0$ (eje horizontal).</li>
+        <li><b>Propiedad reflectora</b>: los rayos paralelos al eje se reflejan hacia el foco (antenas, faros, hornos solares).</li>
+        <li>La gráfica de $y=ax^2+bx+c$ es una parábola vertical con vértice en $x=-\frac{b}{2a}$ y $p=\frac{1}{4a}$.</li>
+      </ul>
+      <div class="example"><strong>Ejemplo</strong>
+        Halla vértice, foco, directriz y lado recto de $y^2-4y-8x+28=0$.
+        <details class="solution"><summary>Ver solución</summary>
+          $y^2-4y+4=8x-28+4 \Rightarrow (y-2)^2=8(x-3)$. $V(3,2)$, $4p=8\Rightarrow p=2$.
+          Foco $(5,2)$, directriz $x=1$, $LR=8$. Abre hacia la derecha.
+        </details>
+      </div>
+      <div class="lab">
+        <div class="lab-title">Laboratorio · Parábola</div>
+        <div class="lab-body">
+          <canvas class="plot" id="c-par"></canvas>
+          <div class="controls">
+            <div class="row">Eje: <select id="s-par-o"><option value="v">Vertical</option><option value="h">Horizontal</option></select></div>
+            <label>h <input type="range" id="s-par-h" min="-6" max="6" step="0.5" value="0"><span class="v" id="v-par-h"></span></label>
+            <label>k <input type="range" id="s-par-k" min="-6" max="6" step="0.5" value="-2"><span class="v" id="v-par-k"></span></label>
+            <label>p <input type="range" id="s-par-p" min="-4" max="4" step="0.25" value="1"><span class="v" id="v-par-p"></span></label>
+            <label style="display:flex;gap:6px"><input type="checkbox" id="k-par-d" checked> Mostrar propiedad foco–directriz</label>
+            <div class="out" id="o-par"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 13 -->
+    <section class="topic" id="elipse">
+      <header><span class="num">13</span><h2>La elipse</h2></header>
+      <p>Lugar geométrico de los puntos cuya <b>suma de distancias</b> a dos puntos fijos (los <b>focos</b>) es constante e igual a $2a$.</p>
+      <div class="table-wrap"><table>
+        <tr><th>Eje mayor</th><th>Ecuación ordinaria ($a>b$)</th><th>Vértices</th><th>Focos</th></tr>
+        <tr><td>Horizontal</td><td>$\dfrac{(x-h)^2}{a^2}+\dfrac{(y-k)^2}{b^2}=1$</td><td>$(h\pm a,\,k)$</td><td>$(h\pm c,\,k)$</td></tr>
+        <tr><td>Vertical</td><td>$\dfrac{(x-h)^2}{b^2}+\dfrac{(y-k)^2}{a^2}=1$</td><td>$(h,\,k\pm a)$</td><td>$(h,\,k\pm c)$</td></tr>
+      </table></div>
+      <div class="formula"><span class="label">Relaciones fundamentales</span>$$a^2=b^2+c^2,\qquad e=\frac ca<1,\qquad LR=\frac{2b^2}{a},\qquad \text{directrices: } x=h\pm\frac{a}{e}$$</div>
+      <ul>
+        <li>$2a$: eje mayor; $2b$: eje menor; $2c$: distancia focal.</li>
+        <li>Mientras más cerca está $e$ de $0$, más se parece a una circunferencia; cerca de $1$, más alargada.</li>
+        <li>Forma general: $Ax^2+Cy^2+Dx+Ey+F=0$ con $A$ y $C$ del mismo signo y $A\neq C$.</li>
+        <li>Las órbitas de los planetas son elipses con el Sol en un foco (1.ª ley de Kepler).</li>
+      </ul>
+      <div class="example"><strong>Ejemplo</strong>
+        Analiza $9x^2+4y^2-36x+8y+4=0$.
+        <details class="solution"><summary>Ver solución</summary>
+          $9(x^2-4x+4)+4(y^2+2y+1)=-4+36+4 \Rightarrow 9(x-2)^2+4(y+1)^2=36 \Rightarrow \frac{(x-2)^2}{4}+\frac{(y+1)^2}{9}=1$.<br>
+          Centro $(2,-1)$, $a=3$ (vertical), $b=2$, $c=\sqrt5$. Vértices $(2,2),(2,-4)$; focos $(2,-1\pm\sqrt5)$; $e=\frac{\sqrt5}{3}$; $LR=\frac83$.
+        </details>
+      </div>
+      <div class="lab">
+        <div class="lab-title">Laboratorio · Elipse</div>
+        <div class="lab-body">
+          <canvas class="plot" id="c-elip"></canvas>
+          <div class="controls">
+            <div class="row">Eje mayor: <select id="s-elip-o"><option value="h">Horizontal</option><option value="v">Vertical</option></select></div>
+            <label>h <input type="range" id="s-elip-h" min="-5" max="5" step="0.5" value="0"><span class="v" id="v-elip-h"></span></label>
+            <label>k <input type="range" id="s-elip-k" min="-5" max="5" step="0.5" value="0"><span class="v" id="v-elip-k"></span></label>
+            <label>a <input type="range" id="s-elip-a" min="1" max="9" step="0.25" value="6"><span class="v" id="v-elip-a"></span></label>
+            <label>b <input type="range" id="s-elip-b" min="0.5" max="9" step="0.25" value="4"><span class="v" id="v-elip-b"></span></label>
+            <label>punto <input type="range" id="s-elip-t" min="0" max="6.283" step="0.01" value="1"><span class="v" id="v-elip-t"></span></label>
+            <div class="out" id="o-elip"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 14 -->
+    <section class="topic" id="hiperbola">
+      <header><span class="num">14</span><h2>La hipérbola</h2></header>
+      <p>Lugar geométrico de los puntos cuya <b>diferencia de distancias</b> (en valor absoluto) a dos focos es constante e igual a $2a$.</p>
+      <div class="table-wrap"><table>
+        <tr><th>Eje transverso</th><th>Ecuación ordinaria</th><th>Vértices</th><th>Focos</th><th>Asíntotas</th></tr>
+        <tr><td>Horizontal</td><td>$\dfrac{(x-h)^2}{a^2}-\dfrac{(y-k)^2}{b^2}=1$</td><td>$(h\pm a,\,k)$</td><td>$(h\pm c,\,k)$</td><td>$y-k=\pm\frac ba(x-h)$</td></tr>
+        <tr><td>Vertical</td><td>$\dfrac{(y-k)^2}{a^2}-\dfrac{(x-h)^2}{b^2}=1$</td><td>$(h,\,k\pm a)$</td><td>$(h,\,k\pm c)$</td><td>$y-k=\pm\frac ab(x-h)$</td></tr>
+      </table></div>
+      <div class="formula"><span class="label">Relaciones fundamentales</span>$$c^2=a^2+b^2,\qquad e=\frac ca>1,\qquad LR=\frac{2b^2}{a}$$</div>
+      <ul>
+        <li>$2a$: eje transverso (real); $2b$: eje conjugado (imaginario).</li>
+        <li><b>Hipérbola equilátera</b>: $a=b$, asíntotas perpendiculares, $e=\sqrt2$. Ejemplo: $xy=k$.</li>
+        <li><b>Hipérbolas conjugadas</b>: comparten asíntotas, se intercambian los papeles de $a$ y $b$.</li>
+        <li>Forma general: $Ax^2+Cy^2+Dx+Ey+F=0$ con $A$ y $C$ de signos opuestos.</li>
+        <li>Aplicaciones: navegación LORAN, trayectorias de cometas no periódicos, torres de enfriamiento.</li>
+      </ul>
+      <div class="example"><strong>Ejemplo</strong>
+        Analiza $\frac{x^2}{16}-\frac{y^2}{9}=1$.
+        <details class="solution"><summary>Ver solución</summary>
+          $a=4$, $b=3$, $c=5$. Vértices $(\pm4,0)$, focos $(\pm5,0)$, $e=\frac54$, asíntotas $y=\pm\frac34x$, $LR=\frac{2\cdot9}{4}=\frac92$.
+        </details>
+      </div>
+      <div class="lab">
+        <div class="lab-title">Laboratorio · Hipérbola</div>
+        <div class="lab-body">
+          <canvas class="plot" id="c-hip"></canvas>
+          <div class="controls">
+            <div class="row">Eje transverso: <select id="s-hip-o"><option value="h">Horizontal</option><option value="v">Vertical</option></select></div>
+            <label>h <input type="range" id="s-hip-h" min="-5" max="5" step="0.5" value="0"><span class="v" id="v-hip-h"></span></label>
+            <label>k <input type="range" id="s-hip-k" min="-5" max="5" step="0.5" value="0"><span class="v" id="v-hip-k"></span></label>
+            <label>a <input type="range" id="s-hip-a" min="0.5" max="8" step="0.25" value="3"><span class="v" id="v-hip-a"></span></label>
+            <label>b <input type="range" id="s-hip-b" min="0.5" max="8" step="0.25" value="2"><span class="v" id="v-hip-b"></span></label>
+            <label>punto <input type="range" id="s-hip-t" min="-2.5" max="2.5" step="0.01" value="0.8"><span class="v" id="v-hip-t"></span></label>
+            <div class="out" id="o-hip"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 15 -->
+    <section class="topic" id="general">
+      <header><span class="num">15</span><h2>Ecuación general de segundo grado</h2></header>
+      <div class="formula"><span class="label">Forma general</span>$$Ax^2+Bxy+Cy^2+Dx+Ey+F=0$$</div>
+      <p>El <b>discriminante</b> (indicador) $\Delta = B^2-4AC$ determina el <b>tipo</b> de cónica (salvo casos degenerados):</p>
+      <div class="table-wrap"><table>
+        <tr><th>Indicador</th><th>Género</th><th>Casos degenerados</th></tr>
+        <tr><td>$B^2-4AC<0$</td><td>Elipse (circunferencia si $B=0$ y $A=C$)</td><td>Un punto o ningún lugar real</td></tr>
+        <tr><td>$B^2-4AC=0$</td><td>Parábola</td><td>Dos rectas paralelas, una recta o nada</td></tr>
+        <tr><td>$B^2-4AC>0$</td><td>Hipérbola</td><td>Dos rectas que se cortan</td></tr>
+      </table></div>
+      <p>Si $B\neq0$, la cónica está <b>girada</b>. Para eliminar el término $xy$ se rotan los ejes un ángulo $\theta$ tal que:</p>
+      <div class="formula"><span class="label">Ángulo de rotación</span>$$\cot 2\theta=\frac{A-C}{B}\qquad(\text{si } A=C,\ \theta=45^\circ)$$</div>
+      <div class="lab">
+        <div class="lab-title">Laboratorio · Identifica y grafica cualquier cónica</div>
+        <div class="lab-body">
+          <canvas class="plot" id="c-gen"></canvas>
+          <div class="controls calc">
+            <div class="row"><input type="number" id="i-gen-A" value="1" step="any">$x^2+$<input type="number" id="i-gen-B" value="0" step="any">$xy+$<input type="number" id="i-gen-C" value="4" step="any">$y^2$</div>
+            <div class="row">$+$<input type="number" id="i-gen-D" value="-2" step="any">$x+$<input type="number" id="i-gen-E" value="8" step="any">$y+$<input type="number" id="i-gen-F" value="-11" step="any">$=0$</div>
+            <div class="row"><button id="b-gen">Analizar</button>
+              <select id="s-gen-ej">
+                <option value="">— Ejemplos —</option>
+                <option value="1,0,1,-4,6,-3">Circunferencia</option>
+                <option value="1,0,4,-2,8,-11">Elipse</option>
+                <option value="0,0,1,-8,-4,28">Parábola</option>
+                <option value="9,0,-16,0,0,-144">Hipérbola</option>
+                <option value="0,1,0,0,0,-4">xy = 4 (girada)</option>
+                <option value="5,-6,5,0,0,-8">Elipse girada</option>
+                <option value="1,-2,1,-8,-8,0">Parábola girada</option>
+                <option value="1,0,-1,0,0,0">Dos rectas (degenerada)</option>
+              </select>
+            </div>
+            <div class="out" id="o-gen"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 16 -->
+    <section class="topic" id="transformacion">
+      <header><span class="num">16</span><h2>Transformación de coordenadas</h2></header>
+      <h3>Traslación de ejes</h3>
+      <p>Se mueve el origen al punto $O'(h,k)$ conservando la dirección de los ejes. Sirve para simplificar ecuaciones eliminando términos lineales.</p>
+      <div class="formula"><span class="label">Traslación</span>$$x=x'+h,\quad y=y'+k\qquad\Longleftrightarrow\qquad x'=x-h,\quad y'=y-k$$</div>
+      <h3>Rotación de ejes</h3>
+      <p>Se giran los ejes un ángulo $\theta$ alrededor del origen. Sirve para eliminar el término $Bxy$.</p>
+      <div class="grid-2">
+        <div class="formula"><span class="label">De nuevas a originales</span>$$\begin{aligned}x&=x'\cos\theta-y'\sin\theta\\ y&=x'\sin\theta+y'\cos\theta\end{aligned}$$</div>
+        <div class="formula"><span class="label">De originales a nuevas</span>$$\begin{aligned}x'&=x\cos\theta+y\sin\theta\\ y'&=-x\sin\theta+y\cos\theta\end{aligned}$$</div>
+      </div>
+      <p>Invariantes bajo rotación: $A+C=A'+C'$ y $B^2-4AC=B'^2-4A'C'$.</p>
+      <div class="lab">
+        <div class="lab-title">Laboratorio · Rotación y traslación</div>
+        <div class="lab-body">
+          <canvas class="plot" id="c-trans"></canvas>
+          <div class="controls">
+            <label>h <input type="range" id="s-trans-h" min="-5" max="5" step="0.5" value="1"><span class="v" id="v-trans-h"></span></label>
+            <label>k <input type="range" id="s-trans-k" min="-5" max="5" step="0.5" value="1"><span class="v" id="v-trans-k"></span></label>
+            <label>θ (°) <input type="range" id="s-trans-t" min="0" max="180" step="1" value="30"><span class="v" id="v-trans-t"></span></label>
+            <div class="out" id="o-trans"></div>
+            <p class="hint">Arrastra el punto $P$. Los ejes nuevos $x'$, $y'$ se dibujan en morado (primero se traslada, luego se rota).</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 17 -->
+    <section class="topic" id="polares">
+      <header><span class="num">17</span><h2>Coordenadas polares</h2></header>
+      <p>Un punto se describe por su distancia al <b>polo</b> $r$ y el ángulo $\theta$ que forma con el <b>eje polar</b>: $P(r,\theta)$. Un mismo punto tiene infinitas representaciones: $(r,\theta)=(r,\theta+2\pi n)=(-r,\theta+\pi)$.</p>
+      <div class="grid-2">
+        <div class="formula"><span class="label">Polar → rectangular</span>$$x=r\cos\theta,\qquad y=r\sin\theta$$</div>
+        <div class="formula"><span class="label">Rectangular → polar</span>$$r=\sqrt{x^2+y^2},\qquad \tan\theta=\frac yx$$</div>
+      </div>
+      <div class="formula"><span class="label">Distancia entre dos puntos polares</span>$$d=\sqrt{r_1^2+r_2^2-2r_1r_2\cos(\theta_2-\theta_1)}$$</div>
+      <div class="formula"><span class="label">Cónica en polares (foco en el polo)</span>$$r=\frac{ep}{1\pm e\cos\theta}\quad\text{o}\quad r=\frac{ep}{1\pm e\sin\theta}$$</div>
+      <h3>Curvas polares famosas</h3>
+      <div class="table-wrap"><table>
+        <tr><th>Curva</th><th>Ecuación</th></tr>
+        <tr><td>Circunferencia</td><td>$r=a$, $\;r=2a\cos\theta$</td></tr>
+        <tr><td>Rosa de $n$ pétalos ($2n$ si $n$ es par)</td><td>$r=a\cos(n\theta)$</td></tr>
+        <tr><td>Cardioide</td><td>$r=a(1+\cos\theta)$</td></tr>
+        <tr><td>Caracol (limaçon)</td><td>$r=b+a\cos\theta$</td></tr>
+        <tr><td>Lemniscata de Bernoulli</td><td>$r^2=a^2\cos 2\theta$</td></tr>
+        <tr><td>Espiral de Arquímedes</td><td>$r=a\theta$</td></tr>
+        <tr><td>Espiral logarítmica</td><td>$r=ae^{b\theta}$</td></tr>
+      </table></div>
+      <div class="lab">
+        <div class="lab-title">Laboratorio · Curvas polares y conversor</div>
+        <div class="lab-body">
+          <canvas class="plot" id="c-polar"></canvas>
+          <div class="controls">
+            <div class="row">Curva: <select id="s-pol-c">
+              <option value="rosa">Rosa r = a·cos(nθ)</option>
+              <option value="card">Cardioide r = a(1+cos θ)</option>
+              <option value="limacon">Caracol r = b + a·cos θ</option>
+              <option value="lemn">Lemniscata r² = a²cos 2θ</option>
+              <option value="arq">Espiral de Arquímedes r = aθ</option>
+              <option value="log">Espiral logarítmica r = a·e^(0.15θ)</option>
+              <option value="conica">Cónica r = ep/(1 − e·cos θ)</option>
+            </select></div>
+            <label>a <input type="range" id="s-pol-a" min="0.5" max="8" step="0.1" value="5"><span class="v" id="v-pol-a"></span></label>
+            <label>n / b / e <input type="range" id="s-pol-n" min="0.1" max="8" step="0.1" value="3"><span class="v" id="v-pol-n"></span></label>
+            <label>θ máx <input type="range" id="s-pol-t" min="0.1" max="12.57" step="0.01" value="6.28"><span class="v" id="v-pol-t"></span></label>
+            <div class="out" id="o-pol"></div>
+            <h4>Conversor</h4>
+            <div class="row calc">x <input type="number" id="i-pol-x" value="3" step="any"> y <input type="number" id="i-pol-y" value="4" step="any"><button class="ghost" id="b-pol-xy">→ polar</button></div>
+            <div class="row calc">r <input type="number" id="i-pol-r" value="5" step="any"> θ° <input type="number" id="i-pol-th" value="53.13" step="any"><button class="ghost" id="b-pol-rt">→ rect.</button></div>
+            <div class="out" id="o-pol-conv">—</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 18 -->
+    <section class="topic" id="parametricas">
+      <header><span class="num">18</span><h2>Ecuaciones paramétricas</h2></header>
+      <p>Una curva se describe expresando $x$ y $y$ en función de un tercer parámetro $t$: $x=f(t)$, $y=g(t)$. Para obtener la ecuación cartesiana se <b>elimina el parámetro</b>.</p>
+      <div class="table-wrap"><table>
+        <tr><th>Curva</th><th>Paramétricas</th><th>Cartesiana</th></tr>
+        <tr><td>Recta</td><td>$x=x_0+at,\; y=y_0+bt$</td><td>$\frac{x-x_0}{a}=\frac{y-y_0}{b}$</td></tr>
+        <tr><td>Circunferencia</td><td>$x=h+r\cos t,\; y=k+r\sin t$</td><td>$(x-h)^2+(y-k)^2=r^2$</td></tr>
+        <tr><td>Elipse</td><td>$x=h+a\cos t,\; y=k+b\sin t$</td><td>$\frac{(x-h)^2}{a^2}+\frac{(y-k)^2}{b^2}=1$</td></tr>
+        <tr><td>Hipérbola</td><td>$x=a\sec t,\; y=b\tan t$ &nbsp;o&nbsp; $x=a\cosh t,\; y=b\sinh t$</td><td>$\frac{x^2}{a^2}-\frac{y^2}{b^2}=1$</td></tr>
+        <tr><td>Parábola</td><td>$x=t,\; y=at^2$</td><td>$y=ax^2$</td></tr>
+        <tr><td>Cicloide</td><td>$x=r(t-\sin t),\; y=r(1-\cos t)$</td><td>—</td></tr>
+        <tr><td>Tiro parabólico</td><td>$x=v_0\cos\alpha\,t,\; y=v_0\sin\alpha\,t-\frac12gt^2$</td><td>parábola</td></tr>
+      </table></div>
+      <div class="lab">
+        <div class="lab-title">Laboratorio · Trazador paramétrico animado</div>
+        <div class="lab-body">
+          <canvas class="plot" id="c-param"></canvas>
+          <div class="controls">
+            <div class="row">Curva: <select id="s-par2-c">
+              <option value="cic">Cicloide</option>
+              <option value="elip">Elipse</option>
+              <option value="liss">Curva de Lissajous</option>
+              <option value="epi">Epicicloide</option>
+              <option value="hipo">Hipocicloide (astroide)</option>
+              <option value="tiro">Tiro parabólico</option>
+            </select></div>
+            <label>t <input type="range" id="s-par2-t" min="0" max="1" step="0.001" value="1"><span class="v" id="v-par2-t"></span></label>
+            <div class="row"><button id="b-par2-play">▶ Animar</button></div>
+            <div class="out" id="o-param"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 19 -->
+    <section class="topic" id="espacio">
+      <header><span class="num">19</span><h2>Introducción a la geometría analítica del espacio</h2></header>
+      <p>En el espacio un punto es una terna $(x,y,z)$; los tres planos coordenados dividen el espacio en ocho <b>octantes</b>.</p>
+      <div class="grid-2">
+        <div class="formula"><span class="label">Distancia</span>$$d=\sqrt{(x_2-x_1)^2+(y_2-y_1)^2+(z_2-z_1)^2}$$</div>
+        <div class="formula"><span class="label">Punto medio</span>$$M=\left(\tfrac{x_1+x_2}{2},\tfrac{y_1+y_2}{2},\tfrac{z_1+z_2}{2}\right)$$</div>
+        <div class="formula"><span class="label">Plano</span>$$Ax+By+Cz+D=0,\quad \vec n=(A,B,C)$$</div>
+        <div class="formula"><span class="label">Recta (simétrica)</span>$$\frac{x-x_0}{a}=\frac{y-y_0}{b}=\frac{z-z_0}{c}$$</div>
+        <div class="formula"><span class="label">Distancia punto–plano</span>$$d=\frac{|Ax_0+By_0+Cz_0+D|}{\sqrt{A^2+B^2+C^2}}$$</div>
+        <div class="formula"><span class="label">Esfera</span>$$(x-h)^2+(y-k)^2+(z-l)^2=r^2$$</div>
+      </div>
+      <p><b>Cosenos directores</b> de una recta con dirección $(a,b,c)$: $\cos\alpha=\frac{a}{\sqrt{a^2+b^2+c^2}}$, etc., y cumplen $\cos^2\alpha+\cos^2\beta+\cos^2\gamma=1$. Las <b>superficies cuádricas</b> (elipsoide, paraboloide, hiperboloide, cono, cilindro) son el análogo 3D de las cónicas.</p>
+    </section>
+
+    <!-- 20 -->
+    <section class="topic" id="formulario">
+      <header><span class="num">20</span><h2>Formulario completo</h2></header>
+      <div class="table-wrap"><table>
+        <tr><th>Concepto</th><th>Fórmula</th></tr>
+        <tr><td>Distancia</td><td>$d=\sqrt{(x_2-x_1)^2+(y_2-y_1)^2}$</td></tr>
+        <tr><td>Punto medio</td><td>$M=\left(\frac{x_1+x_2}{2},\frac{y_1+y_2}{2}\right)$</td></tr>
+        <tr><td>División en razón $r$</td><td>$x=\frac{x_1+rx_2}{1+r},\;y=\frac{y_1+ry_2}{1+r}$</td></tr>
+        <tr><td>Pendiente</td><td>$m=\frac{y_2-y_1}{x_2-x_1}=\tan\theta$</td></tr>
+        <tr><td>Ángulo entre rectas</td><td>$\tan\alpha=\frac{m_2-m_1}{1+m_1m_2}$</td></tr>
+        <tr><td>Paralelas / perpendiculares</td><td>$m_1=m_2$ / $m_1m_2=-1$</td></tr>
+        <tr><td>Recta punto–pendiente</td><td>$y-y_1=m(x-x_1)$</td></tr>
+        <tr><td>Recta pendiente–ordenada</td><td>$y=mx+b$</td></tr>
+        <tr><td>Recta simétrica</td><td>$\frac xa+\frac yb=1$</td></tr>
+        <tr><td>Recta general</td><td>$Ax+By+C=0$</td></tr>
+        <tr><td>Recta normal</td><td>$x\cos\omega+y\sin\omega-p=0$</td></tr>
+        <tr><td>Distancia punto–recta</td><td>$d=\frac{|Ax_1+By_1+C|}{\sqrt{A^2+B^2}}$</td></tr>
+        <tr><td>Área de triángulo</td><td>$\frac12|x_1(y_2-y_3)+x_2(y_3-y_1)+x_3(y_1-y_2)|$</td></tr>
+        <tr><td>Baricentro</td><td>$G=\left(\frac{\sum x_i}{3},\frac{\sum y_i}{3}\right)$</td></tr>
+        <tr><td>Circunferencia</td><td>$(x-h)^2+(y-k)^2=r^2$; $\;x^2+y^2+Dx+Ey+F=0$</td></tr>
+        <tr><td>Parábola</td><td>$(y-k)^2=4p(x-h)$; $\;(x-h)^2=4p(y-k)$; $\;LR=|4p|$</td></tr>
+        <tr><td>Elipse</td><td>$\frac{(x-h)^2}{a^2}+\frac{(y-k)^2}{b^2}=1$; $\;a^2=b^2+c^2$; $\;e=\frac ca$; $\;LR=\frac{2b^2}a$</td></tr>
+        <tr><td>Hipérbola</td><td>$\frac{(x-h)^2}{a^2}-\frac{(y-k)^2}{b^2}=1$; $\;c^2=a^2+b^2$; $\;y-k=\pm\frac ba(x-h)$</td></tr>
+        <tr><td>Discriminante</td><td>$B^2-4AC$: $<0$ elipse, $=0$ parábola, $>0$ hipérbola</td></tr>
+        <tr><td>Rotación</td><td>$\cot2\theta=\frac{A-C}{B}$; $\;x=x'\cos\theta-y'\sin\theta,\;y=x'\sin\theta+y'\cos\theta$</td></tr>
+        <tr><td>Polares</td><td>$x=r\cos\theta,\;y=r\sin\theta,\;r^2=x^2+y^2$</td></tr>
+      </table></div>
+      <div class="row" style="margin-top:12px"><button class="ghost" onclick="window.print()">🖨 Imprimir / guardar como PDF</button></div>
+    </section>
+
+    <!-- 21 -->
+    <section class="topic" id="quiz">
+      <header><span class="num">21</span><h2>Autoevaluación</h2></header>
+      <p>Responde las preguntas. Cada vez que pulses <b>Nuevas preguntas</b> se generan ejercicios con números distintos.</p>
+      <div id="quizBox"></div>
+      <div class="row" style="display:flex;gap:12px;align-items:center;margin-top:10px">
+        <button id="b-quiz-new">Nuevas preguntas</button><span class="score" id="quizScore"></span>
+      </div>
+    </section>
+
+    <footer>Geometría Analítica · Hecho con HTML, CSS y JavaScript · Fórmulas renderizadas con KaTeX</footer>
+  </main>
+</div>
+<button class="to-top" id="toTop" aria-label="Volver arriba">↑</button>
+<script src="js/plot.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
