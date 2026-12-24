@@ -32,5 +32,8 @@
     renderMath(document.body);
     boot.forEach(fn => { try { fn(); } catch (e) { console.error(fn.name || 'arranque', e); } });
     nav();
+    // Imprimir solo funciona cuando la página no está dentro de otro marco (por ejemplo, un visor).
+    const pb = $('b-print');
+    if (pb) { if (window.self !== window.top) pb.parentElement.remove(); else pb.onclick = () => window.print(); }
   });
 })();

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Geometría Analítica — Todo en un solo lugar</title>
-  <meta name="claude:search" content="Guía interactiva en español para aprender geometría analítica de forma visual. Tiene teoría, fórmulas pintadas con los mismos colores que sus gráficas, ejemplos resueltos que se abren en una gráfica y una ruta de aprendizaje que guarda el avance. Cubre plano cartesiano, distancia, pendiente, recta, circunferencia, parábola, elipse, hipérbola, ecuación general, rotación de ejes, polares, paramétricas y puntos en 3D. Incluye gráficas con puntos arrastrables, animaciones (Pitágoras, pendiente, lugares geométricos, cono cortado por un plano, completar el cuadrado, parábola con dobleces de papel), retos de igualar ecuaciones y un quiz con preguntas de gráficas.">
+  <meta name="claude:search" content="Guía interactiva en español para aprender geometría analítica de forma visual, con gráficas sobre papel cuadriculado y fórmulas pintadas con los mismos colores que sus dibujos. Cubre la recta, la circunferencia, las cónicas, la rotación de ejes, las coordenadas polares y paramétricas y los puntos en 3D. Se arrastran puntos, se mueven deslizadores y se ven animaciones como un cono cortado por un plano o cómo se completa el cuadrado. Tiene una ruta de estudio con avance, retos de igualar ecuaciones y un quiz con gráficas.">
   <meta name="description" content="Guía completa e interactiva de geometría analítica: plano cartesiano, recta, circunferencia, parábola, elipse, hipérbola, coordenadas polares y más.">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
   <link rel="stylesheet" href="css/styles.css">
@@ -847,7 +847,7 @@
         <tr><td>Rotación</td><td>$\cot2\theta=\frac{A-C}{B}$; $\;x=x'\cos\theta-y'\sin\theta,\;y=x'\sin\theta+y'\cos\theta$</td></tr>
         <tr><td>Polares</td><td>$x=r\cos\theta,\;y=r\sin\theta,\;r^2=x^2+y^2$</td></tr>
       </table></div>
-      <div class="row" style="margin-top:12px"><button class="ghost" onclick="window.print()">🖨 Imprimir / guardar como PDF</button></div>
+      <div class="row" style="margin-top:12px"><button type="button" class="ghost" id="b-print">🖨 Imprimir / guardar como PDF</button></div>
     </section>
 
     <!-- 21 -->
@@ -872,5 +872,7 @@
 <script src="js/visual.js"></script>
 <script src="js/quiz.js"></script>
 <script src="js/app.js"></script>
+<!-- Si llega una versión nueva mientras la página está abierta, devuelve a cada control el valor que tenía -->
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>
