@@ -258,6 +258,12 @@
     return state;
   }
 
+  // Lleva un elemento a la vista: centrado si cabe; si es más alto que la pantalla, desde su inicio (en los laboratorios, la gráfica).
+  function irA(el) {
+    const calma = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollIntoView({ behavior: calma ? 'auto' : 'smooth', block: el.offsetHeight > innerHeight - 90 ? 'start' : 'center' });
+  }
+
   // Registro de laboratorios para que los ejemplos puedan cargar sus datos en la gráfica.
   const LABS = {};
   const boot = []; // funciones que se ejecutan al cargar la página
@@ -265,7 +271,7 @@
   window.GA = {
     $, fmt, nice, tex, renderMath, poly, shift, rows, slider, deg, rad, ease, rnd, pick, shuffle, gcd,
     toFr, num, raizTex, raiz, enteros, general, pasos,
-    animate, playButton, whileVisible, reto, MACROS, mathOpts, LABS, boot,
+    animate, playButton, whileVisible, reto, irA, MACROS, mathOpts, LABS, boot,
     // Listas que otros archivos pueden ampliar antes de que arranque la página.
     CURVAS: [], PARES: [], LUGARES: {}, EXTRAS: [],
   };

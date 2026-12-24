@@ -143,6 +143,7 @@
         ]),
       ];
       o.innerHTML = head + html[i]();
+      $('b-ana-sig').textContent = i === 4 ? '↺ Volver al paso 1' : 'Siguiente paso →';
     }
     function ir() {
       if (stop) { stop(); stop = null; }

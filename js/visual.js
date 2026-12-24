@@ -1,7 +1,7 @@
 /* Visualizaciones guiadas ("Visualízalo"), ruta de aprendizaje y progreso. */
 (function () {
   'use strict';
-  const { $, fmt, tex, rows, slider, rad, deg, ease, pick, shuffle, playButton, LABS, LUGARES, EXTRAS, boot } = GA;
+  const { $, fmt, tex, rows, slider, rad, deg, ease, pick, shuffle, playButton, irA, LABS, LUGARES, EXTRAS, boot } = GA;
   const C = window.PC;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const dist = (P, Q) => Math.hypot(P[0] - Q[0], P[1] - Q[1]);
@@ -174,7 +174,7 @@
     const L = {
       mediatriz: {
         def: 'Puntos que están a la <b>misma distancia</b> de A y de B.',
-        pt: q => { const s = -8 + 16 * q; return [M[0] + u[0] * s, M[1] + u[1] * s]; },
+        pt: q => { const s = 8 - 16 * q; return [M[0] + u[0] * s, M[1] + u[1] * s]; },
         fixed(P) { P.segment(A[0], A[1], B[0], B[1], '#bbb', 1, [3, 3]); P.point(A[0], A[1], C.green, 'A'); P.point(B[0], B[1], C.purple, 'B'); },
         meas(X) { const d1 = dist(X, A), d2 = dist(X, B); return { segs: [[A, C.green], [B, C.purple]], txt: `\\verde{PA}=${fmt(d1, 2)}\\quad\\morado{PB}=${fmt(d2, 2)}` }; },
         name: 'la mediatriz de AB (una recta)', eq: '2x-3y-9=0',
@@ -188,7 +188,7 @@
       },
       parab: {
         def: 'Puntos a la <b>misma distancia</b> de un punto F y de una recta (la directriz).',
-        pt: q => { const s = -8 + 16 * q; return [s, s * s / 8]; },
+        pt: q => { const s = 8 - 16 * q; return [s, s * s / 8]; },
         fixed(P) { P.lineABC(0, 1, 2, C.red, 2, [7, 4]); P.text('directriz', -9.5, -2, C.red, 0, 16, '600 12px Inter, sans-serif'); P.point(0, 2, C.red, 'F'); },
         meas(X) { return { segs: [[[0, 2], C.green], [[X[0], -2], C.green]], txt: `\\verde{PF}=${fmt(dist(X, [0, 2]), 2)}\\quad\\verde{PD}=${fmt(Math.abs(X[1] + 2), 2)}` }; },
         name: 'una parábola', eq: 'x^2=8y',
@@ -203,7 +203,7 @@
       hip: {
         def: 'Puntos cuya <b>diferencia</b> de distancias a F\' y F siempre es 6.',
         pt: q => {
-          const s = -1.7 + 6.8 * (q <= 0.5 ? q : q - 0.5);
+          const s = -1.55 + 6.2 * (q <= 0.5 ? q : q - 0.5);
           return [(q <= 0.5 ? 3 : -3) * Math.cosh(s), 4 * Math.sinh(s)];
         },
         split: 0.5,
@@ -213,14 +213,14 @@
       },
       eje: {
         def: 'Puntos a la <b>misma distancia</b> del punto A(2, 4) y del eje X.',
-        pt: q => { const x = -6 + 16 * q; return [x, (x * x - 4 * x + 20) / 8]; },
+        pt: q => { const x = 9.4 - 14.8 * q; return [x, (x * x - 4 * x + 20) / 8]; },
         fixed(P) { P.segment(-99, 0, 99, 0, C.red, 3); P.point(2, 4, C.green, 'A'); },
         meas(X) { return { segs: [[[2, 4], C.green], [[X[0], 0], C.green]], txt: `\\verde{PA}=${fmt(dist(X, [2, 4]), 2)}\\quad\\verde{|y|}=${fmt(Math.abs(X[1]), 2)}` }; },
         name: 'una parábola', eq: 'x^2-4x-8y+20=0',
       },
       triple: {
         def: 'Puntos cuya distancia al eje X es el <b>triple</b> de su distancia al eje Y.',
-        pt: q => { const s = q <= 0.5 ? -3.3 + 13.2 * q : -3.3 + 13.2 * (q - 0.5); return [s, (q <= 0.5 ? 3 : -3) * s]; },
+        pt: q => { const s = q <= 0.5 ? -3 + 12 * q : -3 + 12 * (q - 0.5); return [s, (q <= 0.5 ? 3 : -3) * s]; },
         split: 0.5,
         fixed() {},
         meas(X) { return { segs: [[[X[0], 0], C.green], [[0, X[1]], C.gold]], txt: `\\verde{|y|}=${fmt(Math.abs(X[1]), 2)}=3\\cdot\\oro{|x|}=3(${fmt(Math.abs(X[0]), 2)})` }; },
@@ -605,8 +605,7 @@
     document.querySelectorAll('button.ver-graf').forEach(btn => btn.addEventListener('click', () => {
       const lab = LABS[btn.dataset.lab]; if (!lab) return;
       lab.load(JSON.parse(btn.dataset.set));
-      const smooth = !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
-      lab.el.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'center' });
+      irA(lab.el);
       lab.el.classList.remove('flash'); void lab.el.offsetWidth; lab.el.classList.add('flash');
     }));
   }
