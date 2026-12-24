@@ -5,6 +5,7 @@
 
   function nav() {
     const links = [...document.querySelectorAll('#navList a')];
+    const grupos = [...document.querySelectorAll('#navList .grp')];
     const secs = links.map(a => document.querySelector(a.getAttribute('href')));
     const io = new IntersectionObserver((entries) => {
       entries.forEach(e => {
@@ -19,10 +20,19 @@
         const txt = norm(l.textContent + ' ' + (secs[i] ? secs[i].textContent.slice(0, 4000) : ''));
         l.parentElement.classList.toggle('hidden', !!q && !txt.includes(q));
       });
+      grupos.forEach(g => { // un título se oculta si ninguno de sus temas coincide
+        let n = g.nextElementSibling, hay = false;
+        for (; n && !n.classList.contains('grp'); n = n.nextElementSibling) hay = hay || !n.classList.contains('hidden');
+        g.classList.toggle('hidden', !hay);
+      });
     });
-    const sb = $('sidebar');
-    $('menuBtn').onclick = () => sb.classList.toggle('open');
-    links.forEach(l => l.addEventListener('click', () => sb.classList.remove('open')));
+    // En el teléfono el índice se abre desde la barra de arriba y se cierra con ella, tocando fuera o con Escape.
+    const sb = $('sidebar'), mb = $('menuBtn');
+    const menu = (on) => { sb.classList.toggle('open', on); mb.setAttribute('aria-expanded', on); mb.firstElementChild.textContent = on ? '✕ Cerrar' : '☰ Índice'; };
+    mb.onclick = () => menu(!sb.classList.contains('open'));
+    links.forEach(l => l.addEventListener('click', () => menu(false)));
+    document.addEventListener('click', (e) => { if (sb.classList.contains('open') && !sb.contains(e.target) && !mb.contains(e.target)) menu(false); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') menu(false); });
     const tt = $('toTop');
     window.addEventListener('scroll', () => tt.classList.toggle('show', window.scrollY > 600), { passive: true });
     tt.onclick = () => window.scrollTo({ top: 0 });

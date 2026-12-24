@@ -1,15 +1,21 @@
-/* Laboratorios 01–08: plano, distancia, división, pendiente, recta, relaciones, distancia punto–recta, triángulos. */
+/* Laboratorios de puntos y rectas: plano, distancia, división, pendiente, ángulo entre rectas, polígonos,
+   la recta y sus formas, distancia punto–recta, bisectrices y triángulos. */
 (function () {
   'use strict';
-  const { $, fmt, nice, tex, poly, rows, slider, deg, animate, rnd, gcd, LABS, boot } = GA;
+  const { $, fmt, nice, num, raiz, raizTex, tex, poly, enteros, general, rows, slider, deg, rad, ease, animate, playButton, rnd, gcd, LABS, boot } = GA;
   const C = window.PC;
   const labOf = (id) => $(id).closest('.lab');
 
-  // Marca de ángulo recto en la esquina `c`, con lados en las direcciones unitarias u y w.
-  function rightAngle(P, c, u, w, color) {
-    const s = 11 / P.scale;
-    P.path([[c[0] + u[0] * s, c[1] + u[1] * s], [c[0] + (u[0] + w[0]) * s, c[1] + (u[1] + w[1]) * s], [c[0] + w[0] * s, c[1] + w[1] * s]], color, 1.3);
+  // Fracción exacta aunque el denominador sea grande (los puntos se mueven de 0.5 en 0.5).
+  const frac = (v) => num(v, 400);
+  const par = (v) => v < 0 ? `(${frac(v)})` : frac(v); // negativo entre paréntesis
+  // Recta [A, B, C] que pasa por dos puntos, con coeficientes enteros.
+  function lineOf(P, Q) {
+    const a = Q.y - P.y, b = P.x - Q.x, c = -(a * P.x + b * P.y);
+    return enteros([a, b, c]) || [a, b, c];
   }
+  // Signo del radical al pasar a la forma normal: contrario al de C; si C = 0, el de B; si B = C = 0, el de A.
+  const signoNormal = ([a, b, c]) => c !== 0 ? -Math.sign(c) : b !== 0 ? Math.sign(b) : Math.sign(a);
 
   /* ---------- 01. Plano cartesiano ---------- */
   function labPlano() {
@@ -72,8 +78,8 @@
 
     function quad(x, y) {
       if (x === 0 && y === 0) return 'el origen';
-      if (x === 0) return 'el eje y';
-      if (y === 0) return 'el eje x';
+      if (x === 0) return 'el eje Y';
+      if (y === 0) return 'el eje X';
       return 'el cuadrante ' + (x > 0 ? (y > 0 ? 'I' : 'IV') : (y > 0 ? 'II' : 'III'));
     }
 
@@ -170,7 +176,7 @@
         P.segment(A.x, A.y, B.x, A.y, C.gold, 3.5);
         P.segment(B.x, A.y, B.x, B.y, C.green, 3.5);
         P.segment(A.x, A.y, B.x, B.y, C.blue, 3.5);
-        if (Math.abs(B.x - A.x) > 1e-9 && Math.abs(B.y - A.y) > 1e-9) rightAngle(P, R, [Math.sign(A.x - B.x), 0], [0, Math.sign(B.y - A.y)], C.ink);
+        if (Math.abs(B.x - A.x) > 1e-9 && Math.abs(B.y - A.y) > 1e-9) P.rightAngle(R, [Math.sign(A.x - B.x), 0], [0, Math.sign(B.y - A.y)], C.ink);
         const up = Math.sign(B.y - A.y) || 1, left = Math.sign(A.x - B.x) || 1;
         P.text('Δx = ' + fmt(B.x - A.x), (A.x + B.x) / 2, A.y, C.gold, 0, up > 0 ? -8 : 18, '700 12.5px Inter, sans-serif', 'center');
         // un poco más cerca del ángulo recto, donde el triángulo es más ancho (y lejos de M)
@@ -257,7 +263,7 @@
       }
       $('o-div').innerHTML = html;
     }
-    LABS.div = { el: labOf('c-div'), load(d) { [A.x, A.y] = d.P1; [B.x, B.y] = d.P2; r.v = d.r; p.fit(d.P1, d.P2); out(); p.render(); } };
+    LABS.div = { el: labOf('c-div'), load(d) { [A.x, A.y] = d.P1; [B.x, B.y] = d.P2; r.v = d.r; p.focus([d.P1, d.P2], 6); out(); p.render(); } };
     out(); p.render();
   }
 
@@ -310,7 +316,7 @@
     out(); p.render();
   }
 
-  /* ---------- 05. La recta ---------- */
+  /* ---------- La recta (todas sus formas) ---------- */
   function labRecta() {
     let A, B;
     const p = new Plot($('c-recta'), {
@@ -324,7 +330,7 @@
       },
       onChange: out
     });
-    A = p.addPoint('A', -2, -1, C.red); B = p.addPoint('B', 4, 2, C.red);
+    A = p.addPoint('A', -2, 4, C.red); B = p.addPoint('B', 4, 1, C.red);
     function out() {
       let Ag = A.y - B.y, Bg = B.x - A.x, Cg = A.x * B.y - B.x * A.y;
       if (Math.abs(Ag) < 1e-9 && Math.abs(Bg) < 1e-9) { $('o-recta').textContent = 'Los puntos coinciden.'; return; }
@@ -338,23 +344,27 @@
         list.push(['Pendiente', 'm\\ \\text{no definida}'], ['Ecuación', `x=${nice(A.x)}`]);
       } else {
         const m = -Ag / Bg, b = -Cg / Bg;
+        const mx = m === 0 ? '' : `\\rojo{${Math.abs(m) === 1 ? (m < 0 ? '-' : '') : frac(m)}}x`;
         list.push(
-          ['Pendiente', `\\rojo{m}=${nice(m)}`],
-          ['Punto–pendiente', `y${A.y >= 0 ? '-' : '+'}${fmt(Math.abs(A.y))}=\\rojo{${nice(m)}}\\left(x${A.x >= 0 ? '-' : '+'}${fmt(Math.abs(A.x))}\\right)`],
-          ['Pendiente–ordenada', `y=\\rojo{${fmt(m)}}x ${b < 0 ? '-' : '+'} \\verde{${fmt(Math.abs(b))}}`]
+          ['Pendiente', `\\rojo{m}=${frac(m)}`],
+          ['Punto–pendiente (con A)', `y${A.y >= 0 ? '-' : '+'}${frac(Math.abs(A.y))}=\\rojo{${frac(m)}}\\left(x${A.x >= 0 ? '-' : '+'}${frac(Math.abs(A.x))}\\right)`],
+          ['Cartesiana (con A y B)', `y${A.y >= 0 ? '-' : '+'}${frac(Math.abs(A.y))}=\\frac{${frac(B.y)}-${par(A.y)}}{${frac(B.x)}-${par(A.x)}}\\left(x${A.x >= 0 ? '-' : '+'}${frac(Math.abs(A.x))}\\right)`],
+          ['Ordinaria (pendiente–ordenada)', `y=${mx}${Math.abs(b) < 1e-9 ? (mx ? '' : '0') : `${mx ? (b < 0 ? '-' : '+') : (b < 0 ? '-' : '')}\\verde{${frac(Math.abs(b))}}`}`]
         );
-        if (Math.abs(Ag) > 1e-9 && Math.abs(Cg) > 1e-9) list.push(['Simétrica', `\\frac{x}{\\oro{${nice(-Cg / Ag)}}}+\\frac{y}{\\verde{${nice(-Cg / Bg)}}}=1`]);
+        if (Math.abs(Ag) > 1e-9 && Math.abs(Cg) > 1e-9) list.push(['Simétrica', `\\frac{x}{\\oro{${frac(-Cg / Ag)}}}+\\frac{y}{\\verde{${frac(-Cg / Bg)}}}=1`]);
+        else if (Math.abs(Ag) > 1e-9) list.push(['Simétrica', '\\text{no tiene: pasa por el origen}']);
       }
       list.push(['General', poly([[Ag, 'x'], [Bg, 'y'], [Cg, '']]) + '=0']);
-      const n = Math.hypot(Ag, Bg) * (Cg > 0 ? -1 : 1);
-      list.push(['Normal', `${fmt(Ag / n)}x ${Bg / n >= 0 ? '+' : '-'} ${fmt(Math.abs(Bg / n))}y ${Cg / n >= 0 ? '+' : '-'} ${fmt(Math.abs(Cg / n))}=0`]);
+      const n = Math.hypot(Ag, Bg) * signoNormal([Ag, Bg, Cg]);
+      const om = deg(Math.atan2(Bg / n, Ag / n));
+      list.push(['Normal', poly([[Ag / n, 'x'], [Bg / n, 'y'], [Cg / n, '']]) + '=0'], ['', `\\omega=${fmt(om < 0 ? om + 360 : om, 2)}^\\circ,\\quad p=${fmt(Math.abs(Cg / n))}`]);
       $('o-recta').innerHTML = rows(list);
     }
-    LABS.recta = { el: labOf('c-recta'), load(d) { [A.x, A.y] = d.A; [B.x, B.y] = d.B; p.fit(d.A, d.B); out(); p.render(); } };
+    LABS.recta = { el: labOf('c-recta'), load(d) { [A.x, A.y] = d.A; [B.x, B.y] = d.B; p.focus([d.A, d.B], 6); out(); p.render(); } };
     out(); p.render();
   }
 
-  /* ---------- 05b. y = mx + b ---------- */
+  /* ---------- y = mx + b ---------- */
   function labMB() {
     const m = slider('s-mb-m', (v) => fmt(v, 2)), b = slider('s-mb-b'), kr = $('k-mb-rastro');
     const trail = [];
@@ -375,9 +385,9 @@
     function out() {
       const mm = m.v, bb = b.v;
       $('o-mb').innerHTML = `<div class="eq-big">${tex(`y=\\rojo{${fmt(mm, 2)}}\\,x ${bb < 0 ? '-' : '+'} \\verde{${fmt(Math.abs(bb))}}`, true)}</div>
-        <div>• ${tex('\\verde{b}')}: la recta corta al eje <i>y</i> en ${tex(`\\verde{(0,\\,${fmt(bb)})}`)}.</div>
+        <div>• ${tex('\\verde{b}')}: la recta corta al eje Y en ${tex(`\\verde{(0,\\,${fmt(bb)})}`)}.</div>
         <div>• ${tex('\\rojo{m}')}: ${mm > 0 ? `por cada 1 a la derecha, <b>sube</b> ${fmt(mm, 2)}.` : mm < 0 ? `por cada 1 a la derecha, <b>baja</b> ${fmt(-mm, 2)}.` : 'es <b>horizontal</b>: no sube ni baja.'}</div>
-        ${Math.abs(mm) > 1e-9 ? `<div>• Corta al eje <i>x</i> en ${tex(`(${fmt(-bb / mm)},\\,0)`)}.</div>` : ''}`;
+        ${Math.abs(mm) > 1e-9 ? `<div>• Corta al eje X en ${tex(`(${fmt(-bb / mm)},\\,0)`)}.</div>` : ''}`;
     }
     const upd = () => { out(); p.render(); };
     [m, b].forEach(s => { s.on(upd); s.el.addEventListener('change', () => { trail.push([m.v, b.v]); if (trail.length > 15) trail.shift(); }); });
@@ -386,7 +396,7 @@
     upd();
   }
 
-  /* ---------- 06. Paralelas y perpendiculares ---------- */
+  /* ---------- Paralelas, perpendiculares e intersección ---------- */
   function labRel() {
     const m1 = slider('s-rel-m1', v => v.toFixed(1)), b1 = slider('s-rel-b1'), m2 = slider('s-rel-m2', v => v.toFixed(1)), b2 = slider('s-rel-b2');
     const p = new Plot($('c-rel'), {
@@ -398,12 +408,12 @@
           const x = (b2.v - b1.v) / (m1.v - m2.v);
           P.point(x, m1.v * x + b1.v, C.purple, 'I');
         }
-        P.text('L₁', 7, m1.v * 7 + b1.v, C.blue, 4, -6);
-        P.text('L₂', -8, m2.v * -8 + b2.v, C.red, 4, -6);
+        P.lineLabel('ℓ₁', 0, b1.v, 1, m1.v, C.blue);
+        P.lineLabel('ℓ₂', 0, b2.v, -1, -m2.v, C.red);
       }
     });
     function out() {
-      const list = [['$\\azul{L_1}$', `y=${poly([[m1.v, 'x'], [b1.v, '']])}`], ['$\\rojo{L_2}$', `y=${poly([[m2.v, 'x'], [b2.v, '']])}`]];
+      const list = [['$\\azul{\\ell_1}$', `y=${poly([[m1.v, 'x'], [b1.v, '']])}`], ['$\\rojo{\\ell_2}$', `y=${poly([[m2.v, 'x'], [b2.v, '']])}`]];
       let rel;
       if (Math.abs(m1.v - m2.v) < 1e-9) {
         rel = Math.abs(b1.v - b2.v) < 1e-9 ? 'Coincidentes (son la misma recta)' : 'Paralelas: misma pendiente, nunca se cortan';
@@ -415,7 +425,7 @@
         if (Math.abs(den) < 1e-9) { rel = 'Perpendiculares: m₁·m₂ = −1'; list.push(['Ángulo', '90^\\circ']); }
         else {
           let a = deg(Math.atan((m2.v - m1.v) / den)); if (a < 0) a += 180;
-          list.push(['Ángulo de L₁ a L₂', `\\tan\\alpha=\\frac{${fmt(m2.v)}-(${fmt(m1.v)})}{1+(${fmt(m1.v)})(${fmt(m2.v)})}\\Rightarrow\\alpha=${fmt(a, 2)}^\\circ`]);
+          list.push(['Ángulo de ℓ₁ a ℓ₂', `\\alpha=\\arctan\\frac{${fmt(m2.v)}-(${fmt(m1.v)})}{1+(${fmt(m2.v)})(${fmt(m1.v)})}=${fmt(a, 2)}^\\circ`]);
           rel = 'Oblicuas: se cortan sin formar ángulo recto';
         }
       }
@@ -430,10 +440,70 @@
       const mm = ok.reduce((best, v) => Math.abs(v - m1.v) < Math.abs(best - m1.v) ? v : best, 1);
       m1.v = mm; m2.v = -1 / mm; upd();
     };
+    LABS.rel = { el: labOf('c-rel'), load(d) { m1.v = d.m1; b1.v = d.b1; m2.v = d.m2; b2.v = d.b2; upd(); } };
     upd();
   }
 
-  /* ---------- 07. Distancia punto–recta ---------- */
+  /* ---------- Forma normal de la recta ---------- */
+  function labNorm() {
+    const w = slider('s-norm-w', v => fmt(v, 2) + '°'), pp = slider('s-norm-p', v => fmt(v, 2));
+    let ex = null; // valores exactos cuando la recta viene de su ecuación general
+    const cur = () => ex || { w: rad(w.v), p: pp.v };
+    const plot = new Plot($('c-norm'), {
+      range: 8,
+      draw(P) {
+        const { w: om, p } = cur(), c = Math.cos(om), s = Math.sin(om);
+        P.lineABC(c, s, -p, C.blue, 3);
+        P.lineLabel('ℓ', c * p, s * p, -s, c, C.blue);
+        if (p > 1e-9) {
+          const N = [p * c, p * s];
+          P.segment(0, 0, N[0], 0, C.gold, 2, [5, 4]); P.segment(N[0], 0, N[0], N[1], C.green, 2, [5, 4]);
+          P.segment(0, 0, N[0], N[1], C.red, 3.5);
+          P.rightAngle(N, [-c, -s], [-s, c], C.ink);
+          P.text('p = ' + fmt(p, 2), N[0] / 2, N[1] / 2, C.red, -s * 20, -c * 20 + 4, '700 13px Inter, sans-serif', 'center');
+          P.point(N[0], N[1], C.red, 'N');
+        } else P.segment(0, 0, 3 * c, 3 * s, C.red, 2, [6, 4]);
+        P.arcArrow(0, 0, 32, 0, om, C.purple, 2);
+        P.text('ω', 0, 0, C.purple, 46 * Math.cos(om / 2), -46 * Math.sin(om / 2) + 4, '700 14px Inter, sans-serif', 'center');
+      }
+    });
+    function out() {
+      const { w: om, p } = cur(), c = Math.cos(om), s = Math.sin(om), g = fmt(deg(om), 2);
+      $('o-norm').innerHTML = rows([
+        ['Forma normal', `x\\cos ${g}^\\circ+y\\sin ${g}^\\circ-${fmt(p, 3)}=0`],
+        ['Con números', poly([[c, 'x'], [s, 'y'], [-p, '']]) + '=0'],
+        ['Pie de la perpendicular', `N(\\oro{p\\cos\\omega},\\,\\verde{p\\sin\\omega})=(${fmt(p * c, 2)},\\,${fmt(p * s, 2)})`],
+      ]) + '<div class="hint">p es lo que mide el camino más corto del origen a la recta; ω es hacia dónde apunta ese camino.</div>';
+    }
+    const upd = () => { out(); plot.render(); };
+    [w, pp].forEach(sl => sl.on(() => { ex = null; $('o-norm-calc').innerHTML = ''; upd(); }));
+    function convertir() {
+      const A = +$('i-norm-A').value || 0, B = +$('i-norm-B').value || 0, Cc = +$('i-norm-C').value || 0, box = $('o-norm-calc');
+      if (!A && !B) { box.textContent = 'A y B no pueden ser ambos 0.'; return; }
+      const sg = signoNormal([A, B, Cc]), n2 = A * A + B * B, n = Math.sqrt(n2) * sg, c = A / n, s = B / n, p = -Cc / n + 0;
+      let om = Math.atan2(s, c); if (om < -1e-12) om += 2 * Math.PI; if (om < 0) om = 0;
+      const R = raizTex(n2) || fmt(Math.sqrt(n2)), sig = sg < 0 ? '-' : '';
+      const why = Cc !== 0 ? `C = ${fmt(Cc)} es ${Cc > 0 ? 'positivo' : 'negativo'}, así que el radical lleva el signo contrario: ${sg > 0 ? '+' : '−'}.`
+        : B !== 0 ? `C = 0, así que el radical lleva el mismo signo que B: ${sg > 0 ? '+' : '−'}.` : `B = C = 0, así que el radical lleva el mismo signo que A: ${sg > 0 ? '+' : '−'}.`;
+      box.innerHTML = rows([
+        ['Ecuación', poly([[A, 'x'], [B, 'y'], [Cc, '']]) + '=0'],
+        ['1. Radical', `\\sqrt{A^2+B^2}=\\sqrt{${fmt(A * A)}+${fmt(B * B)}}=${raiz(n2)}`],
+      ]) + `<div><span class="k">2. Signo:</span> ${why}</div>` + rows([
+        ['3. Divide todo', `\\cos\\omega=\\frac{${fmt(A)}}{${sig}${R}}=${fmt(c)},\\quad \\sin\\omega=\\frac{${fmt(B)}}{${sig}${R}}=${fmt(s)}`],
+        ['4. Distancia al origen', `\\rojo{p}=\\frac{${fmt(Math.abs(Cc))}}{${R}}=\\rojo{${fmt(p)}}`],
+        ['5. Ángulo', `\\morado{\\omega=${fmt(deg(om), 2)}^\\circ}\\ \\text{(${s === 0 || c === 0 ? 'sobre un eje' : `cuadrante ${c > 0 ? (s > 0 ? 'I' : 'IV') : (s > 0 ? 'II' : 'III')}`})}`],
+      ]);
+      ex = { w: om, p }; w.v = deg(om); w.show(deg(om)); pp.v = p; pp.show(p);
+      plot.range = plot.range0; plot._resize();
+      if (p > 0) plot.fit([p * c * 1.25, p * s * 1.25]);
+      upd();
+    }
+    $('b-norm').onclick = convertir;
+    LABS.norm = { el: labOf('c-norm'), load(d) { ['A', 'B', 'C'].forEach(k => { $('i-norm-' + k).value = d[k]; }); convertir(); } };
+    upd();
+  }
+
+  /* ---------- Distancia punto–recta ---------- */
   function labDpr() {
     const sA = slider('s-dpr-A'), sB = slider('s-dpr-B'), sC = slider('s-dpr-C'), kOtros = $('k-dpr-otros');
     let P0;
@@ -458,7 +528,7 @@
         const d = Math.hypot(P0.x - fx, P0.y - fy);
         P.segment(P0.x, P0.y, fx, fy, C.red, 3);
         if (d > 1e-6) {
-          rightAngle(P, [fx, fy], [ux, uy], [(P0.x - fx) / d, (P0.y - fy) / d], C.ink);
+          P.rightAngle([fx, fy], [ux, uy], [(P0.x - fx) / d, (P0.y - fy) / d], C.ink);
           P.text('d = ' + fmt(d, 2), (P0.x + fx) / 2, (P0.y + fy) / 2, C.red, 8, 0, '700 13px Inter, sans-serif');
         }
         P.point(fx, fy, C.green, 'Q');
@@ -479,11 +549,260 @@
     }
     [sA, sB, sC].forEach(s => s.on(() => { out(); p.render(); }));
     kOtros.addEventListener('change', () => { out(); p.render(); });
-    LABS.dpr = { el: labOf('c-dpr'), load(d) { sA.v = d.A; sB.v = d.B; sC.v = d.C; [P0.x, P0.y] = d.P; p.fit(d.P); out(); p.render(); } };
+    LABS.dpr = { el: labOf('c-dpr'), load(d) { sA.v = d.A; sB.v = d.B; sC.v = d.C; [P0.x, P0.y] = d.P; p.focus([d.P], 8); out(); p.render(); } };
     out(); p.render();
   }
 
-  /* ---------- 08. Triángulos ---------- */
+  /* ---------- Ángulo entre dos rectas ---------- */
+  function labAng() {
+    let A, B, Cc, D, giro = null; // giro: cuánto se ha girado ℓ₁ durante la animación
+    const ks = $('k-ang-sup'), play = playButton($('b-ang'), ['▶ Girar ℓ₁ hasta ℓ₂', '⏹ Detener']);
+    const inc = (P, Q) => { let t = Math.atan2(Q.y - P.y, Q.x - P.x); if (t < 0) t += Math.PI; return t > Math.PI - 1e-9 ? 0 : t; };
+    const bad = () => (A.x === B.x && A.y === B.y) || (Cc.x === D.x && Cc.y === D.y);
+    function data() {
+      const t1 = inc(A, B), t2 = inc(Cc, D);
+      let al = t2 - t1; if (Math.abs(al) < 1e-9) al = 0; else if (al < 0) al += Math.PI;
+      const [a1, b1, c1] = lineOf(A, B), [a2, b2, c2] = lineOf(Cc, D), det = a1 * b2 - a2 * b1;
+      return { t1, t2, al, I: Math.abs(det) < 1e-9 ? null : [(b1 * c2 - b2 * c1) / det, (a2 * c1 - a1 * c2) / det] };
+    }
+    const p = new Plot($('c-ang'), {
+      range: 8,
+      draw(P) {
+        if (bad()) return;
+        const { t1, al, I } = data();
+        P.lineThrough(A.x, A.y, B.x, B.y, C.blue, 2.8); P.lineThrough(Cc.x, Cc.y, D.x, D.y, C.red, 2.8);
+        P.lineLabel('ℓ₁', A.x, A.y, B.x - A.x, B.y - A.y, C.blue); P.lineLabel('ℓ₂', Cc.x, Cc.y, D.x - Cc.x, D.y - Cc.y, C.red);
+        if (!I) return;
+        const lab = (t, r, s, col) => P.text(s, I[0], I[1], col, r * Math.cos(t), -r * Math.sin(t) + 4, '700 13.5px Inter, sans-serif', 'center');
+        if (giro !== null) {
+          const g = al * giro, L = 40;
+          P.segment(I[0] - L * Math.cos(t1 + g), I[1] - L * Math.sin(t1 + g), I[0] + L * Math.cos(t1 + g), I[1] + L * Math.sin(t1 + g), C.gold, 2.5, [8, 5]);
+          P.arcArrow(I[0], I[1], 42, t1, t1 + g, C.gold, 3);
+          lab(t1 + g / 2, 70, fmt(deg(g), 1) + '°', C.gold);
+          return;
+        }
+        P.arcArrow(I[0], I[1], 42, t1, t1 + al, C.gold, 3);
+        lab(t1 + al / 2, 74, 'α = ' + fmt(deg(al), 1) + '°', C.gold);
+        if (ks.checked) {
+          P.arcArrow(I[0], I[1], 28, t1 + al, t1 + Math.PI, C.teal, 2.5);
+          lab(t1 + (al + Math.PI) / 2, 62, fmt(180 - deg(al), 1) + '°', C.teal);
+        }
+        P.point(I[0], I[1], C.ink, '');
+      },
+      onChange: () => { play.stop(); giro = null; out(); }
+    });
+    A = p.addPoint('A', -2, -1, C.blue); B = p.addPoint('B', 4, 1, C.blue);
+    Cc = p.addPoint('C', 0, -3, C.red); D = p.addPoint('D', 3, 3, C.red);
+    function out() {
+      const o = $('o-ang');
+      if (bad()) { o.textContent = 'Separa los dos puntos de cada recta.'; return; }
+      const { t1, t2, al, I } = data();
+      const pend = (P, Q, i, col) => {
+        const dx = Q.x - P.x, dy = Q.y - P.y;
+        return [`$\\${col}{\\ell_${i}}$`, dx === 0 ? `\\text{vertical: }\\theta_${i}=90^\\circ\\text{, no tiene pendiente}` : `m_${i}=\\frac{${frac(Q.y)}-${par(P.y)}}{${frac(Q.x)}-${par(P.x)}}=\\${col}{${frac(dy / dx)}}`];
+      };
+      const list = [pend(A, B, 1, 'azul'), pend(Cc, D, 2, 'rojo')];
+      const v = B.x === A.x || D.x === Cc.x, m1 = (B.y - A.y) / (B.x - A.x), m2 = (D.y - Cc.y) / (D.x - Cc.x), den = 1 + m1 * m2;
+      let ver;
+      if (!I) ver = 'Son paralelas: tienen la misma inclinación y α = 0°.';
+      else if (v) {
+        list.push(['Con las inclinaciones', `\\oro{\\alpha}=\\theta_2-\\theta_1=${fmt(deg(t2), 2)}^\\circ-${fmt(deg(t1), 2)}^\\circ${t2 < t1 ? '+180^\\circ' : ''}=\\oro{${fmt(deg(al), 2)}^\\circ}`]);
+      } else if (Math.abs(den) < 1e-9) {
+        list.push(['Producto', 'm_1\\cdot m_2=-1\\ \\Rightarrow\\ \\oro{\\alpha=90^\\circ}']);
+      } else {
+        const t = (m2 - m1) / den, a = deg(Math.atan(t));
+        list.push(
+          ['Sustituye', `\\frac{m_2-m_1}{1+m_2\\,m_1}=\\frac{${frac(m2)}-${par(m1)}}{1+${par(m2)}${m1 < 0 ? par(m1) : `(${frac(m1)})`}}=${num(t, 200)}`],
+          ['Ángulo', `\\oro{\\alpha}=\\arctan\\left(${num(t, 200)}\\right)=${fmt(a, 2)}^\\circ${a < 0 ? `\\ \\Rightarrow\\ ${fmt(a, 2)}^\\circ+180^\\circ=\\oro{${fmt(a + 180, 2)}^\\circ}` : ''}`]);
+      }
+      if (I) {
+        list.push(['Suplementario', `180^\\circ-${fmt(deg(al), 2)}^\\circ=\\turq{${fmt(180 - deg(al), 2)}^\\circ}`]);
+        ver = Math.abs(al - Math.PI / 2) < 1e-9 ? 'Son perpendiculares.' : 'Si inviertes el orden de las rectas, obtienes el suplementario.';
+      }
+      o.innerHTML = rows(list) + `<div><b>${ver}</b></div>`;
+    }
+    const upd = () => { out(); p.render(); };
+    ks.addEventListener('change', upd);
+    $('b-ang').onclick = () => {
+      if (play.playing) { play.stop(); giro = null; upd(); return; }
+      if (bad() || !data().I) return;
+      play.start(2600, (q) => { giro = ease(q); p.render(); }, () => { giro = null; upd(); });
+    };
+    $('b-ang-swap').onclick = () => {
+      play.stop(); giro = null;
+      [[A, Cc], [B, D]].forEach(([u, v]) => { [u.x, u.y, v.x, v.y] = [v.x, v.y, u.x, u.y]; });
+      upd();
+    };
+    LABS.ang = {
+      el: labOf('c-ang'),
+      load(d) {
+        play.stop(); giro = null;
+        [[A, d.A], [B, d.B], [Cc, d.C], [D, d.D]].forEach(([pt, v]) => { [pt.x, pt.y] = v; });
+        const { I } = data(), pts = [d.A, d.B, d.C, d.D];
+        if (I) pts.push(I);
+        p.range = p.range0; p.fit(...pts); upd();
+      }
+    };
+    upd();
+  }
+
+  /* ---------- Área de un polígono ---------- */
+  function labPoly() {
+    const sub = '₁₂₃₄₅₆₇₈', V0 = [[4, 1], [2, 5], [-3, 4], [-4, -1], [1, -3]];
+    const play = playButton($('b-poly'), ['▶ Paso a paso', '⏹ Detener']);
+    const p = new Plot($('c-poly'), {
+      range: 7, snap: 1,
+      draw(P) {
+        const V = P.points, n = V.length, k = sk.v;
+        if (k <= n) { // triángulo que forma el lado actual con el origen
+          const a = V[k - 1], b = V[k % n], c = a.x * b.y - b.x * a.y, col = c >= 0 ? C.green : C.red;
+          P.polygon([[0, 0], [a.x, a.y], [b.x, b.y]], col, col + '30', 1.5, [5, 4]);
+          P.polygon(V.map(v => [v.x, v.y]), C.blue, null, 2.5);
+          P.segment(a.x, a.y, b.x, b.y, col, 5);
+        } else P.polygon(V.map(v => [v.x, v.y]), C.blue, 'rgba(42,93,159,.12)', 3);
+      },
+      onChange: out
+    });
+    const sk = slider('s-poly-k', v => v > p.points.length ? 'todo' : `${v} de ${p.points.length}`);
+    const setPts = (list) => { p.points = list.map(([x, y], i) => ({ name: 'P' + sub[i], x, y, color: C.red })); };
+    function full() { const n = p.points.length; sk.el.max = n + 1; sk.v = n + 1; }
+    const cruza = (V) => { // ¿se cortan dos lados que no son vecinos?
+      const n = V.length, cr = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+      for (let i = 0; i < n; i++) for (let j = i + 2; j < n; j++) {
+        if (i === 0 && j === n - 1) continue;
+        const a = V[i], b = V[i + 1], c = V[j], d = V[(j + 1) % n];
+        if (cr(a, b, c) * cr(a, b, d) < 0 && cr(c, d, a) * cr(c, d, b) < 0) return true;
+      }
+      return false;
+    };
+    function table() { // el determinante con sus diagonales
+      const V = p.points, n = V.length, k = sk.v, Y = i => 26 + 34 * i, X1 = 100, X2 = 180;
+      let g = '';
+      for (let i = 0; i < n; i++) {
+        const show = k > n || i < k, cur = i === k - 1, op = show ? (k > n || cur ? 1 : 0.35) : 0.08;
+        g += `<line x1="${X1 + 20}" y1="${Y(i) + 6}" x2="${X2 - 20}" y2="${Y(i + 1) - 6}" class="dn" style="opacity:${op}"/>`;
+        g += `<line x1="${X1 + 20}" y1="${Y(i + 1) - 6}" x2="${X2 - 20}" y2="${Y(i) + 6}" class="up" style="opacity:${op}"/>`;
+        if (show) {
+          const a = V[i], b = V[(i + 1) % n], m = (Y(i) + Y(i + 1)) / 2;
+          g += `<text x="${X1 - 46}" y="${m}" class="rj" style="opacity:${op}">${fmt(b.x * a.y)}</text><text x="${X2 + 46}" y="${m}" class="vd" style="opacity:${op}">${fmt(a.x * b.y)}</text>`;
+        }
+      }
+      for (let i = 0; i <= n; i++) {
+        const v = V[i % n], on = k > n || i === k - 1 || i === k;
+        g += `<text x="${X1}" y="${Y(i)}" class="n${on ? ' on' : ''}">${fmt(v.x)}</text><text x="${X2}" y="${Y(i)}" class="n${on ? ' on' : ''}">${fmt(v.y)}</text><text x="18" y="${Y(i)}" class="t">P${sub[i % n]}</text>`;
+      }
+      const H = Y(n) + 18;
+      g += `<line x1="${X1 - 22}" y1="8" x2="${X1 - 22}" y2="${H - 4}" class="bar"/><line x1="${X2 + 22}" y1="8" x2="${X2 + 22}" y2="${H - 4}" class="bar"/>`;
+      const svg = $('svg-poly'); svg.setAttribute('viewBox', `0 0 280 ${H}`); svg.innerHTML = g;
+    }
+    function out() {
+      const V = p.points, n = V.length, k = Math.min(sk.v, n);
+      const dn = V.map((a, i) => a.x * V[(i + 1) % n].y), up = V.map((a, i) => V[(i + 1) % n].x * a.y);
+      const sum = (l) => l.slice(0, k).reduce((a, b) => a + b, 0), S = sum(dn), U = sum(up);
+      const plus = (l) => l.slice(0, k).map((v, i) => (v < 0 ? `(${fmt(v)})` : fmt(v))).join('+');
+      let html = rows([['Bajan ↘ (se suman)', `\\verde{${plus(dn)}${k > 1 ? `=${fmt(S)}` : ''}}`], ['Suben ↗ (se restan)', `\\rojo{${plus(up)}${k > 1 ? `=${fmt(U)}` : ''}}`]]);
+      if (sk.v > n) {
+        const A = (S - U) / 2;
+        html += rows([['Área', `\\mathcal A=\\tfrac12\\left[\\verde{${fmt(S)}}-(\\rojo{${fmt(U)}})\\right]=\\tfrac12(${fmt(S - U)})=${fmt(A)}${A >= 0 ? '\\ u^2' : ''}`]]);
+        html += cruza(V) ? '<div><b>⚠️ Los lados se cruzan.</b> Numera los vértices en orden, dando la vuelta a la figura.</div>'
+          : A > 0 ? '<div>Los vértices van en sentido contrario a las manecillas ✓.</div>'
+          : A < 0 ? `<div>Salió negativo porque los vértices van en el sentido de las manecillas. El área es su valor absoluto: <b>${fmt(-A)} u²</b>.</div>`
+          : '<div>El área es 0: los puntos están alineados.</div>';
+      } else {
+        const c = dn[k - 1] - up[k - 1];
+        html += `<div class="hint">Lado ${k}: con el origen forma un triángulo de área ${tex(`\\tfrac12(${fmt(dn[k - 1])}-(${fmt(up[k - 1])}))=${fmt(c / 2)}`)}, que ${c >= 0 ? '<b style="color:#2f7d4f">suma</b>' : '<b style="color:#c2412d">resta</b>'}. Al final solo queda el área del polígono.</div>`;
+      }
+      $('o-poly').innerHTML = html;
+      table();
+    }
+    const upd = () => { out(); p.render(); };
+    sk.on(() => { play.stop(); upd(); });
+    $('b-poly').onclick = () => {
+      if (play.playing) { play.stop(); full(); upd(); return; }
+      const n = p.points.length; let last = 0;
+      play.start(1500 * n, (q) => { const k = Math.min(n, 1 + Math.floor(q * n)); if (k !== last) { last = k; sk.v = k; upd(); } }, () => { full(); upd(); });
+    };
+    const change = (fn) => () => { play.stop(); fn(); full(); upd(); };
+    $('b-poly-inv').onclick = change(() => { const l = p.points.map(v => [v.x, v.y]); setPts([l[0], ...l.slice(1).reverse()]); });
+    $('b-poly-mas').onclick = change(() => {
+      const l = p.points.map(v => [v.x, v.y]); if (l.length >= 8) return;
+      const a = l[l.length - 1], b = l[0]; // nuevo vértice sobre el último lado, un poco hacia afuera
+      const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1;
+      setPts([...l, [Math.round((a[0] + b[0]) / 2 + 1.5 * dy / L), Math.round((a[1] + b[1]) / 2 - 1.5 * dx / L)]]);
+    });
+    $('b-poly-menos').onclick = change(() => { if (p.points.length > 3) setPts(p.points.slice(0, -1).map(v => [v.x, v.y])); });
+    LABS.poly = { el: labOf('c-poly'), load(d) { play.stop(); setPts(d.v); full(); p.range = p.range0; p.fit(...d.v); upd(); } };
+    setPts(V0); full(); upd();
+  }
+
+  /* ---------- Bisectrices ---------- */
+  // Las dos bisectrices de l1 y l2 ([A,B,C]) con distancias dirigidas: d₁ = d₂ y d₁ = −d₂.
+  function bisectrices(l1, l2) {
+    const k = Math.sqrt((l1[0] ** 2 + l1[1] ** 2) / (l2[0] ** 2 + l2[1] ** 2)) * signoNormal(l1) * signoNormal(l2);
+    return [1, -1].map(s => l1.map((v, i) => v - s * k * l2[i]));
+  }
+  function labBis() {
+    let A, B, Cc, D;
+    const sel = $('s-bis'), st = slider('s-bis-t', v => fmt(v, 1));
+    const bad = () => (A.x === B.x && A.y === B.y) || (Cc.x === D.x && Cc.y === D.y);
+    function data() {
+      const l1 = lineOf(A, B), l2 = lineOf(Cc, D), det = l1[0] * l2[1] - l2[0] * l1[1];
+      if (Math.abs(det) < 1e-9) return { l1, l2, I: null };
+      return { l1, l2, I: [(l1[1] * l2[2] - l2[1] * l1[2]) / det, (l2[0] * l1[2] - l1[0] * l2[2]) / det], b: bisectrices(l1, l2) };
+    }
+    const p = new Plot($('c-bis'), {
+      range: 8,
+      draw(P) {
+        if (bad()) return;
+        const { l1, l2, I, b } = data();
+        P.lineABC(...l1, C.blue, 2.6); P.lineABC(...l2, C.red, 2.6);
+        P.lineLabel('ℓ₁', A.x, A.y, B.x - A.x, B.y - A.y, C.blue); P.lineLabel('ℓ₂', Cc.x, Cc.y, D.x - Cc.x, D.y - Cc.y, C.red);
+        if (!I) return;
+        const i = +sel.value;
+        b.forEach((l, j) => {
+          const col = j ? C.gold : C.purple;
+          P.lineABC(...l, col, j === i ? 3 : 1.8, j === i ? [10, 5] : [4, 5]);
+          P.lineLabel('B' + '₁₂'[j], I[0], I[1], l[1], -l[0], col);
+        });
+        const l = b[i], L = Math.hypot(l[0], l[1]), X = [I[0] + l[1] / L * st.v, I[1] - l[0] / L * st.v];
+        [l1, l2].forEach((r, j) => { // perpendiculares de P a cada recta
+          const n2 = r[0] ** 2 + r[1] ** 2, t = (r[0] * X[0] + r[1] * X[1] + r[2]) / n2, Q = [X[0] - r[0] * t, X[1] - r[1] * t], d = Math.abs(t) * Math.sqrt(n2);
+          P.segment(X[0], X[1], Q[0], Q[1], C.green, 3);
+          if (d > 1e-6) {
+            const n = Math.sqrt(n2);
+            P.rightAngle(Q, [-r[1] / n, r[0] / n], [(X[0] - Q[0]) / d, (X[1] - Q[1]) / d], C.ink);
+            P.text(fmt(d, 2), (X[0] + Q[0]) / 2, (X[1] + Q[1]) / 2, C.green, j ? 8 : -8, -4, '700 13px Inter, sans-serif', j ? 'left' : 'right');
+          }
+        });
+        P.point(I[0], I[1], C.ink, ''); P.point(X[0], X[1], i ? C.gold : C.purple, 'P', true);
+      },
+      onChange: () => out()
+    });
+    A = p.addPoint('A', -1, 1, C.blue); B = p.addPoint('B', 1, 5, C.blue); Cc = p.addPoint('C', -6.5, 2, C.red); D = p.addPoint('D', 4.5, 0, C.red);
+    function out() {
+      const o = $('o-bis');
+      if (bad()) { o.textContent = 'Separa los dos puntos de cada recta.'; return; }
+      const { l1, l2, I, b } = data(), li = (l) => poly([[l[0], 'x'], [l[1], 'y'], [l[2], '']]);
+      const den = (l) => (signoNormal(l) < 0 ? '-' : '') + (raizTex(l[0] ** 2 + l[1] ** 2) || fmt(Math.hypot(l[0], l[1])));
+      const list = [['$\\azul{\\ell_1}$', li(l1) + '=0'], ['$\\rojo{\\ell_2}$', li(l2) + '=0']];
+      if (!I) { o.innerHTML = rows(list) + '<div>Son paralelas: no forman ángulos, así que no hay bisectrices.</div>'; return; }
+      list.push(['Distancias dirigidas', `\\frac{${li(l1)}}{${den(l1)}}=\\pm\\frac{${li(l2)}}{${den(l2)}}`],
+        ['$\\morado{B_1}\\ (d_1=d_2)$', `\\morado{${general(b[0])}}`], ['$\\oro{B_2}\\ (d_1=-d_2)$', `\\oro{${general(b[1])}}`]);
+      o.innerHTML = rows(list) + '<div class="hint">Mueve P por la bisectriz: sus dos distancias (verdes) siempre son iguales. Y las dos bisectrices siempre forman 90° entre sí.</div>';
+    }
+    const upd = () => { out(); p.render(); };
+    sel.addEventListener('change', upd); st.on(upd);
+    LABS.bis = {
+      el: labOf('c-bis'),
+      load(d) {
+        [[A, d.A], [B, d.B], [Cc, d.C], [D, d.D]].forEach(([pt, v]) => { [pt.x, pt.y] = v; });
+        const { I } = data(); p.range = p.range0; p.fit(d.A, d.B, d.C, d.D, ...(I ? [I] : [])); upd();
+      }
+    };
+    upd();
+  }
+
+  /* ---------- Triángulos ---------- */
   function triCenters(A, B, Cc) {
     const G = [(A.x + B.x + Cc.x) / 3, (A.y + B.y + Cc.y) / 3];
     const D = 2 * (A.x * (B.y - Cc.y) + B.x * (Cc.y - A.y) + Cc.x * (A.y - B.y));
@@ -549,5 +868,6 @@
     out(); p.render();
   }
 
-  boot.push(labPlano, labDist, labDiv, labPend, labRecta, labMB, labRel, labDpr, labTri);
+  Object.assign(GA, { lineOf, signoNormal, bisectrices });
+  boot.push(labPlano, labDist, labDiv, labPend, labAng, labRel, labPoly, labRecta, labMB, labNorm, labDpr, labBis, labTri);
 })();

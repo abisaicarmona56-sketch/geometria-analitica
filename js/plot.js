@@ -25,8 +25,8 @@
       this.ctx = canvas.getContext('2d');
       this.range = opts.range || 10; // semiancho de la vista
       this.range0 = this.range;
-      this.cx = opts.cx || 0;
-      this.cy = opts.cy || 0;
+      this.cx = this.cx0 = opts.cx || 0;
+      this.cy = this.cy0 = opts.cy || 0;
       this.numbers = opts.numbers !== false;
       this.ticks = opts.ticks || 10; // cantidad aproximada de marcas en el eje
       this.points = [];   // puntos arrastrables
@@ -58,7 +58,7 @@
       };
       mk('+', 'Acercar', () => this.zoomBy(1 / 1.25));
       mk('−', 'Alejar', () => this.zoomBy(1.25));
-      mk('⟲', 'Vista original', () => { this.range = this.range0; this._resize(); this.render(); });
+      mk('⟲', 'Vista original', () => { this.auto = false; this.range = this.range0; this.cx = this.cx0; this.cy = this.cy0; this._resize(); this.render(); });
       wrap.appendChild(bar);
     }
 
@@ -68,7 +68,26 @@
       if (need > this.range) { this.range = Math.ceil(need); this._resize(); }
     }
 
+    // Acerca o aleja la vista a un ejemplo, sin mover el centro. Si luego se cambia un control, follow() la abre cuando haga falta.
+    focus(pts, min = 4, pad = 1.35) {
+      const need = Math.max(...pts.map(([x, y]) => Math.max(Math.abs(x - this.cx0), Math.abs(y - this.cy0)))) * pad;
+      this.cx = this.cx0; this.cy = this.cy0; this.auto = true;
+      this.range = Math.max(min, Math.ceil(need)); this._resize();
+    }
+
+    follow(pts) { if (this.auto) this.fit(...pts); }
+
+    // Centra la vista en los puntos dados y ajusta el acercamiento para que quepan todos.
+    frame(pts, min = 4, pad = 1.2) {
+      const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+      const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+      this.cx = this.cx0 = (x0 + x1) / 2; this.cy = this.cy0 = (y0 + y1) / 2;
+      this.range = this.range0 = Math.max(min, (x1 - x0) / 2 * pad, (y1 - y0) / 2 * pad);
+      this._resize();
+    }
+
     zoomBy(f) {
+      this.auto = false;
       this.range = Math.min(200, Math.max(1, this.range * f));
       this._resize(); this.render();
     }
@@ -324,6 +343,70 @@
       ctx.stroke(); ctx.setLineDash([]);
     }
 
+    ellipse(h, k, rx, ry, color, width, dash, fill) {
+      const ctx = this.ctx;
+      this._style(color, width, dash);
+      ctx.beginPath();
+      ctx.ellipse(this.X(h), this.Y(k), rx * this.scale, ry * this.scale, 0, 0, Math.PI * 2);
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      ctx.stroke(); ctx.setLineDash([]);
+    }
+
+    /* Hipérbola completa (ambas ramas); horiz: eje transverso horizontal */
+    hyperbola(h, k, a, b, horiz, color, width, dash, s = 4) {
+      for (const g of [1, -1]) {
+        if (horiz) this.param(t => h + g * a * Math.cosh(t), t => k + b * Math.sinh(t), -s, s, color, width, 600, dash);
+        else this.param(t => h + b * Math.sinh(t), t => k + g * a * Math.cosh(t), -s, s, color, width, 600, dash);
+      }
+    }
+
+    /* Parábola de vértice (h,k) y distancia dirigida p del vértice al foco; vert: eje vertical */
+    parabola(vert, h, k, p, color, width, dash) {
+      const L = (this.range + Math.abs(this.cx) + Math.abs(this.cy)) * 2 + Math.abs(vert ? h : k);
+      if (vert) this.param(t => h + t, t => k + t * t / (4 * p), -L, L, color, width, 1600, dash);
+      else this.param(t => h + t * t / (4 * p), t => k + t, -L, L, color, width, 1600, dash);
+    }
+
+    /* Franja sombreada: x entre x0 y x1, y entre y0 y y1 (±Infinity = hasta el borde) */
+    band(x0, x1, y0, y1, fill) {
+      const ctx = this.ctx;
+      const X0 = Math.max(0, this.X(Math.max(x0, this.xmin))), X1 = Math.min(this.w, this.X(Math.min(x1, this.xmax)));
+      const Y0 = Math.max(0, this.Y(Math.min(y1, this.ymax))), Y1 = Math.min(this.h, this.Y(Math.max(y0, this.ymin)));
+      if (X1 <= X0 || Y1 <= Y0) return;
+      ctx.fillStyle = fill; ctx.fillRect(X0, Y0, X1 - X0, Y1 - Y0);
+    }
+
+    /* Marca de ángulo recto en la esquina c, con lados en las direcciones unitarias u y w */
+    rightAngle(c, u, w, color) {
+      const s = 11 / this.scale;
+      this.path([[c[0] + u[0] * s, c[1] + u[1] * s], [c[0] + (u[0] + w[0]) * s, c[1] + (u[1] + w[1]) * s], [c[0] + w[0] * s, c[1] + w[1] * s]], color, 1.3);
+    }
+
+    /* Etiqueta junto al borde por donde sale la recta que pasa por (x,y) con dirección (ux,uy) */
+    lineLabel(s, x, y, ux, uy, color) {
+      const m = 20 / this.scale, L = Math.hypot(ux, uy);
+      let t0 = -Infinity, t1 = Infinity;
+      for (const [d, a, b] of [[ux, this.xmin + m - x, this.xmax - m - x], [uy, this.ymin + m - y, this.ymax - m - y]]) {
+        if (Math.abs(d) < 1e-12) { if (a > 0 || b < 0) return; continue; }
+        t0 = Math.max(t0, Math.min(a / d, b / d)); t1 = Math.min(t1, Math.max(a / d, b / d));
+      }
+      if (!(t0 < t1)) return;
+      const corner = (t) => this.X(x + ux * t) > this.w - 60 && this.Y(y + uy * t) < 125; // ahí están los botones de zoom
+      const t = corner(t1) ? t0 : t1;
+      this.text(s, x + ux * t, y + uy * t, color, uy / L * 14, ux / L * 14 + 4, '700 15px Inter, system-ui, sans-serif', 'center');
+    }
+
+    /* Arco con punta de flecha, de a0 a a1 (radianes, antihorario); r en pixeles */
+    arcArrow(x, y, r, a0, a1, color, width = 2) {
+      this.arc(x, y, r, a0, a1, color, width);
+      if (Math.abs(a1 - a0) * r < 12) return;
+      const ctx = this.ctx, X = this.X(x) + r * Math.cos(a1), Y = this.Y(y) - r * Math.sin(a1);
+      const d = (a1 > a0 ? 1 : -1), tx = -Math.sin(a1) * d, ty = -Math.cos(a1) * d; // dirección de avance en pantalla
+      ctx.beginPath(); ctx.moveTo(X + tx * 4, Y + ty * 4);
+      ctx.lineTo(X - tx * 6 - ty * 5, Y - ty * 6 + tx * 5); ctx.lineTo(X - tx * 6 + ty * 5, Y - ty * 6 - tx * 5);
+      ctx.closePath(); ctx.fillStyle = color; ctx.fill();
+    }
+
     polygon(pts, color, fill, width, dash) {
       const ctx = this.ctx;
       this._style(color, width || 2, dash);
@@ -362,14 +445,16 @@
       ctx.stroke(); ctx.setLineDash([]);
     }
 
-    point(x, y, color = COLORS.red, label, big) {
+    // lado: dónde va el letrero ('abajo' o 'izq'); si no se indica, arriba a la derecha.
+    point(x, y, color = COLORS.red, label, big, lado) {
       const ctx = this.ctx;
       ctx.beginPath();
       ctx.arc(this.X(x), this.Y(y), big ? 6 : 4, 0, Math.PI * 2);
       ctx.fillStyle = color; ctx.fill();
       ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.setLineDash([]); ctx.stroke();
       if (big) { ctx.beginPath(); ctx.arc(this.X(x), this.Y(y), 11, 0, Math.PI * 2); ctx.lineWidth = 1; ctx.strokeStyle = color + '55'; ctx.stroke(); }
-      if (label) this.text(label, x, y, color, 9, -9);
+      const [dx, dy, al] = lado === 'abajo' ? [9, 20] : lado === 'izq' ? [-10, 5, 'right'] : [9, -9];
+      if (label) this.text(label, x, y, color, dx, dy, undefined, al);
     }
 
     text(s, x, y, color = COLORS.ink, dx = 6, dy = -6, font, align) {

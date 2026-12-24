@@ -1,62 +1,61 @@
-/* Laboratorios 11–16: circunferencia, parábola, elipse, hipérbola, ecuación general, transformaciones. */
+/* Laboratorios de cónicas: circunferencia (con tres puntos y tangentes), elipse, parábola, hipérbola,
+   ecuación general y transformación de ejes. */
 (function () {
   'use strict';
-  const { $, fmt, nice, tex, poly, shift, rows, slider, deg, rad, rnd, pick, ease, playButton, whileVisible, reto, LABS, boot } = GA;
+  const { $, fmt, num, raiz, raizTex, enteros, general, tex, poly, shift, rows, slider, deg, rad, rnd, pick, ease, playButton, pasos, whileVisible, reto, LABS, boot } = GA;
   const C = window.PC;
   const GHOST = C.purple;
   const labOf = (id) => $(id).closest('.lab');
   const reduceMotion = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const plusFirst = (s) => s.replace(/^(?!-)/, '+ ');
-
-  // Dibuja una hipérbola completa (ambas ramas)
-  function hyperbola(P, H, K, A, B, horiz, color, width, dash, s0 = -4, s1 = 4) {
-    if (horiz) {
-      P.param(s => H + A * Math.cosh(s), s => K + B * Math.sinh(s), s0, s1, color, width, 600, dash);
-      P.param(s => H - A * Math.cosh(s), s => K + B * Math.sinh(s), s0, s1, color, width, 600, dash);
-    } else {
-      P.param(s => H + B * Math.sinh(s), s => K + A * Math.cosh(s), s0, s1, color, width, 600, dash);
-      P.param(s => H + B * Math.sinh(s), s => K - A * Math.cosh(s), s0, s1, color, width, 600, dash);
-    }
+  const CON = ['x^2', 'y^2', 'x', 'y', ''];
+  const forma = (h, k) => h === 0 && k === 0 ? 'Canónica' : 'Ordinaria'; // con el centro (o vértice) en el origen, canónica
+  // h + s·√v2 en TeX: exacto si se puede
+  function mas(h, s, v2) {
+    const t = raizTex(v2), v = h + s * Math.sqrt(v2);
+    if (t === null) return fmt(v);
+    if (!t.includes('sqrt')) return num(v);
+    return `${h ? num(h) : ''}${s < 0 ? '-' : h ? '+' : ''}${t}`;
   }
-  function parabola(P, vert, H, K, p4, color, width, dash) {
-    if (vert) P.fn(x => K + (x - H) ** 2 / (4 * p4), color, width, dash);
-    else P.param(t => H + t * t / (4 * p4), t => K + t, -40, 40, color, width, 1200, dash);
-  }
+  const put = (s, x) => { s.v = x; s.show(x); }; // coloca un deslizador y muestra el valor exacto
+  const den = (v2) => { const t = num(v2, 400); return t.replace(/\\tfrac\{(\d+)\}\{(\d+)\}/, '$1/$2'); }; // denominador compacto: 9/4
 
-  /* ---------- 11. Circunferencia ---------- */
+  /* ---------- Circunferencia ---------- */
   function labCirc() {
     const h = slider('s-circ-h'), k = slider('s-circ-k'), r = slider('s-circ-r');
     const kt = $('k-circ-t');
-    let T, custom = null, R = null;
+    let T, ex = null, R = null; // ex: circunferencia exacta que viene de una ecuación {H, K, r2}
+    const cur = () => ex || { H: h.v, K: k.v, r2: r.v * r.v };
     const p = new Plot($('c-circ'), {
       range: 10,
       draw(P) {
         if (R && R.active && R.ghost) { const t = R.target; P.circle(t.h, t.k, t.r, GHOST, 2.5, 'rgba(122,63,160,.06)', [8, 6]); }
-        let H = h.v, K = k.v, Rr = r.v;
-        if (custom) ({ H, K, R: Rr } = custom);
-        if (!(Rr > 0)) { if (custom && Rr === 0) P.point(H, K, C.blue, 'C'); return; }
+        const { H, K, r2 } = cur();
+        if (!(r2 > 0)) { if (r2 === 0) P.point(H, K, C.blue, 'C'); return; }
+        const Rr = Math.sqrt(r2);
         P.circle(H, K, Rr, C.blue, 2.5, 'rgba(42,93,159,.06)');
         P.point(H, K, C.blue, 'C');
-        if (kt.checked && !custom) {
-          let ang = Math.atan2(T.y - K, T.x - H);
-          if (!isFinite(ang)) ang = 0;
-          T.x = +(H + Rr * Math.cos(ang)).toFixed(4); T.y = +(K + Rr * Math.sin(ang)).toFixed(4);
-          P.segment(H, K, T.x, T.y, C.gold, 2, [5, 4]);
-          P.text('r = ' + fmt(Rr), (H + T.x) / 2, (K + T.y) / 2, C.gold, 6, -4, '700 12.5px Inter, sans-serif');
-          P.lineABC(T.x - H, T.y - K, -((T.x - H) * T.x + (T.y - K) * T.y), C.red, 2);
+        let ang = Math.atan2(T.y - K, T.x - H); if (!isFinite(ang)) ang = 0;
+        const X = kt.checked ? ang : 0.6;
+        const Tx = H + Rr * Math.cos(X), Ty = K + Rr * Math.sin(X);
+        P.segment(H, K, Tx, Ty, C.gold, 2, [5, 4]);
+        P.text('r = ' + fmt(Rr), (H + Tx) / 2, (K + Ty) / 2, C.gold, 6, -4, '700 12.5px Inter, sans-serif');
+        if (kt.checked) {
+          T.x = +Tx.toFixed(4); T.y = +Ty.toFixed(4);
+          P.lineABC(Tx - H, Ty - K, -((Tx - H) * Tx + (Ty - K) * Ty), C.red, 2);
         }
       },
       onChange: out, snap: 0
     });
     T = p.addPoint('T', 2 + 4 * Math.cos(1), -1 + 4 * Math.sin(1), C.red);
     function out() {
-      const H = h.v, K = k.v, Rr = r.v;
-      const D = -2 * H, E = -2 * K, F = H * H + K * K - Rr * Rr;
+      const { H, K, r2 } = cur();
+      if (!(r2 > 0)) { $('o-circ').innerHTML = r2 === 0 ? 'Solo existe el punto C.' : 'No hay ningún punto real que graficar.'; return; }
       const list = [
-        ['Ordinaria', `${shift('x', H)}^2+${shift('y', K)}^2=\\oro{${fmt(Rr)}}^2=${fmt(Rr * Rr)}`],
-        ['General', `x^2+y^2 ${plusFirst(poly([[D, 'x'], [E, 'y'], [F, '']]))}=0`],
-        ['Centro y radio', `\\azul{C(${fmt(H)},\\,${fmt(K)})},\\quad \\oro{r=${fmt(Rr)}}`],
-        ['Área / perímetro', `\\pi r^2=${fmt(Math.PI * Rr * Rr)},\\quad 2\\pi r=${fmt(2 * Math.PI * Rr)}`],
+        [forma(H, K), `${shift('x', H)}^2+${shift('y', K)}^2=\\oro{${num(r2)}}`],
+        ['General', general([1, 1, -2 * H, -2 * K, H * H + K * K - r2], CON)],
+        ['Centro y radio', `\\azul{C(${num(H)},\\,${num(K)})},\\quad \\oro{r=${raiz(r2)}}`],
+        ['Área / perímetro', `\\pi r^2=${fmt(Math.PI * r2)},\\quad 2\\pi r=${fmt(2 * Math.PI * Math.sqrt(r2))}`],
       ];
       if (kt.checked) {
         const a = T.x - H, b = T.y - K;
@@ -65,48 +64,276 @@
       $('o-circ').innerHTML = rows(list);
       if (R) R.update();
     }
-    const upd = () => { custom = null; out(); p.render(); };
-    [h, k, r].forEach(s => s.on(upd));
-    kt.addEventListener('change', () => { p.points = kt.checked ? [T] : []; upd(); });
-    $('b-circ-calc').onclick = () => {
-      const D = +$('i-circ-D').value, E = +$('i-circ-E').value, F = +$('i-circ-F').value;
-      const H = -D / 2, K = -E / 2, disc = D * D + E * E - 4 * F;
-      let html = rows([
-        ['1. Agrupa y completa cuadrados', `\\left(x^2${D >= 0 ? '+' : ''}${fmt(D)}x\\oro{+${fmt(D * D / 4)}}\\right)+\\left(y^2${E >= 0 ? '+' : ''}${fmt(E)}y\\oro{+${fmt(E * E / 4)}}\\right)=${fmt(-F)}\\oro{+${fmt(D * D / 4)}+${fmt(E * E / 4)}}`],
-        ['2. Factoriza', `${shift('x', H)}^2+${shift('y', K)}^2=${fmt(disc / 4)}`],
-        ['3. Lee el centro', `\\azul{C(${nice(H)},\\,${nice(K)})}`],
-      ]);
-      if (disc > 0) html += rows([['4. Radio', `\\oro{r}=\\sqrt{${fmt(disc / 4)}}=${nice(Math.sqrt(disc) / 2)}`]]);
-      else if (disc === 0) html += '<div><b>Degenerada: es un solo punto.</b></div>';
-      else html += '<div><b>No hay lugar geométrico real</b> (circunferencia imaginaria).</div>';
-      $('o-circ-calc').innerHTML = html;
-      custom = { H, K, R: disc >= 0 ? Math.sqrt(disc) / 2 : NaN };
-      kt.checked = false;
-      p.points = [];
-      p.render();
-    };
+    const upd = () => { out(); p.render(); };
+    const caja = () => { const q = Math.max(1, r.v); return [[h.v - q, k.v - q], [h.v + q, k.v + q]]; };
+    [h, k, r].forEach(s => s.on(() => { ex = null; p.follow(caja()); upd(); }));
+    kt.addEventListener('change', () => { p.points = kt.checked ? [T] : []; p.render(); out(); });
+    function calcular() {
+      const [A, D0, E0, F0] = ['A', 'D', 'E', 'F'].map(q => +$('i-circ-' + q).value || 0), box = $('o-circ-calc');
+      if (!A) { box.textContent = 'El coeficiente de x² + y² no puede ser 0.'; return; }
+      const D = D0 / A, E = E0 / A, F = F0 / A, H = -D / 2 + 0, K = -E / 2 + 0, r2 = H * H + K * K - F;
+      const cuad = (v, c) => c === 0 ? `${v}^2` : `\\left(${v}^2${c > 0 ? '+' : '-'}${Math.abs(c) === 1 ? '' : num(Math.abs(c))}${v}\\oro{+${num(c * c / 4)}}\\right)`;
+      const lin = (c, v) => c === 0 ? '' : `${c > 0 ? '+' : '-'}${Math.abs(c) === 1 && v ? '' : num(Math.abs(c))}${v}`;
+      const list = [];
+      if (A !== 1) list.push([`Divide todo entre ${fmt(A)}`, `x^2+y^2${lin(D, 'x')}${lin(E, 'y')}${lin(F, '')}=0`]);
+      list.push(
+        ['Agrupa y completa cuadrados', `${cuad('x', D)}+${cuad('y', E)}=${num(-F + 0)}\\oro{${D ? `+${num(D * D / 4)}` : ''}${E ? `+${num(E * E / 4)}` : ''}}`],
+        ['Factoriza', `${shift('x', H)}^2+${shift('y', K)}^2=${num(r2)}`],
+        ['Lee el centro', `\\azul{C(${num(H)},\\,${num(K)})}`]);
+      if (r2 > 1e-12) list.push(['Saca raíz para el radio', `\\oro{r}=\\sqrt{${num(r2)}}=\\oro{${raiz(r2)}}`]);
+      box.innerHTML = rows(list.map(([a, b], i) => [`${i + 1}. ${a}`, b])) + (r2 > 1e-12 ? '' : Math.abs(r2) <= 1e-12 ? '<div><b>El radio es 0: es un solo punto.</b></div>' : '<div><b>r² es negativo: no hay ningún punto real.</b></div>');
+      ex = { H, K, r2: Math.abs(r2) < 1e-12 ? 0 : r2 };
+      put(h, H); put(k, K); put(r, Math.sqrt(Math.max(0, r2)));
+      kt.checked = false; p.points = [];
+      const q = Math.max(1, Math.sqrt(Math.max(0, r2)));
+      p.focus([[H - q, K - q], [H + q, K + q]]); upd();
+    }
+    $('b-circ-calc').onclick = calcular;
     R = reto($('r-circ'), {
       make() { return { h: rnd(-6, 6), k: rnd(-6, 6), r: rnd(2, 7) }; },
       tex(t) { return `x^2+y^2 ${plusFirst(poly([[-2 * t.h, 'x'], [-2 * t.k, 'y'], [t.h * t.h + t.k * t.k - t.r * t.r, '']]))}=0`; },
-      check(t) { return !custom && h.v === t.h && k.v === t.k && r.v === t.r; },
+      check(t) { return !ex && h.v === t.h && k.v === t.k && r.v === t.r; },
       redraw() { p.render(); },
     });
+    LABS.circ = { el: labOf('c-circ'), load(d) { ['A', 'D', 'E', 'F'].forEach(q => { $('i-circ-' + q).value = d[q] ?? 1; }); calcular(); } };
     out(); p.render();
   }
 
-  /* ---------- 12. Parábola ---------- */
+  /* ---------- Circunferencia por tres puntos ---------- */
+  // Mediatriz del segmento UV: puntos (x,y) que equidistan de U y V, como [A, B, C] con enteros.
+  function mediatriz(U, V) {
+    const l = [2 * (V[0] - U[0]), 2 * (V[1] - U[1]), U[0] ** 2 + U[1] ** 2 - V[0] ** 2 - V[1] ** 2];
+    return enteros(l) || l;
+  }
+  function cruce(l, m) { // punto común de dos rectas [A, B, C], o null si son paralelas
+    const det = l[0] * m[1] - m[0] * l[1];
+    return Math.abs(det) < 1e-9 ? null : [(l[1] * m[2] - m[1] * l[2]) / det + 0, (m[0] * l[2] - l[0] * m[2]) / det + 0];
+  }
+  function labC3() {
+    let A, B, D;
+    const xy = (q) => [q.x, q.y];
+    const data = () => {
+      const P1 = xy(A), Q1 = xy(B), R1 = xy(D), m1 = mediatriz(P1, Q1), m2 = mediatriz(Q1, R1), c = cruce(m1, m2);
+      return { P1, Q1, R1, m1, m2, c, r2: c ? (P1[0] - c[0]) ** 2 + (P1[1] - c[1]) ** 2 : 0 };
+    };
+    const p = new Plot($('c-c3'), {
+      range: 9,
+      draw(P) {
+        const { P1, Q1, R1, m1, m2, c, r2 } = data(), i = st.i;
+        if (i === 3 && c) P.circle(c[0], c[1], Math.sqrt(r2), C.blue, 3, 'rgba(42,93,159,.06)');
+        [[P1, Q1, m1, C.gold], [Q1, R1, m2, C.teal]].forEach(([U, V, m, col]) => {
+          P.segment(...U, ...V, col, 2.5);
+          const M = [(U[0] + V[0]) / 2, (U[1] + V[1]) / 2], L = Math.hypot(V[0] - U[0], V[1] - U[1]);
+          if (i >= 1 && L > 0) {
+            P.lineABC(...m, col, 2, [8, 5]);
+            const u = [(V[0] - U[0]) / L, (V[1] - U[1]) / L]; P.rightAngle(M, u, [-u[1], u[0]], C.ink);
+          }
+          P.point(...M, col, i === 0 ? 'M' + (m === m1 ? '₁' : '₂') : '');
+        });
+        if (i >= 2 && c) {
+          [P1, Q1, R1].forEach(X => P.segment(...c, ...X, C.red, 2, i === 3 ? [5, 5] : null));
+          P.point(...c, C.blue, 'C', true);
+        }
+      },
+      onChange: () => out()
+    });
+    A = p.addPoint('P', 5, 7, C.ink); B = p.addPoint('Q', -2, 6, C.ink); D = p.addPoint('R', 2, -2, C.ink);
+    const st = pasos($('p-c3'), ['Cuerdas', 'Mediatrices', 'Centro', 'Circunferencia'], () => { out(); p.render(); });
+    function out() {
+      const { P1, Q1, R1, m1, m2, c, r2 } = data(), o = $('o-c3'), pt = (X) => `(${num(X[0])},\\,${num(X[1])})`;
+      if (!c) { o.innerHTML = '<b>Los tres puntos están alineados</b>: ninguna circunferencia pasa por ellos.'; return; }
+      const pend = (U, V) => U[0] === V[0] ? '\\text{vertical}' : `m=${num((V[1] - U[1]) / (V[0] - U[0]), 400)}`;
+      const medio = (U, V) => pt([(U[0] + V[0]) / 2, (U[1] + V[1]) / 2]);
+      const html = [
+        () => '<div>Une P con Q y Q con R. De cada cuerda saca el punto medio y la pendiente:</div>' + rows([['Cuerda PQ', `\\oro{M_1${medio(P1, Q1)},\\ ${pend(P1, Q1)}}`], ['Cuerda QR', `\\turq{M_2${medio(Q1, R1)},\\ ${pend(Q1, R1)}}`]]),
+        () => '<div>La <b>mediatriz</b> pasa por el punto medio y es perpendicular a la cuerda:</div>' + rows([['Mediatriz de PQ', `\\oro{${general(m1)}}`], ['Mediatriz de QR', `\\turq{${general(m2)}}`]]),
+        () => '<div>El centro equidista de P, Q y R, así que está en las <b>dos</b> mediatrices. Resuelve el sistema:</div>' + rows([['Centro', `\\azul{C${pt(c)}}`], ['Radio', `\\rojo{r}=d(C,P)=\\rojo{${raiz(r2)}}`]]),
+        () => rows([[forma(...c), `${shift('x', c[0])}^2+${shift('y', c[1])}^2=${num(r2, 400)}`], ['General', general([1, 1, -2 * c[0], -2 * c[1], c[0] ** 2 + c[1] ** 2 - r2], CON)]]) + '<div class="hint">Arrastra P, Q o R: siempre hay una sola circunferencia que pasa por tres puntos no alineados.</div>',
+      ];
+      o.innerHTML = html[st.i]();
+    }
+    LABS.c3 = {
+      el: labOf('c-c3'),
+      load(d) {
+        [[A, d.P], [B, d.Q], [D, d.R]].forEach(([q, v]) => { [q.x, q.y] = v; });
+        const { c, r2 } = data(), r = Math.sqrt(r2);
+        p.focus([d.P, d.Q, d.R, ...(c ? [[c[0] - r, c[1] - r], [c[0] + r, c[1] + r]] : [])], 5, 1.2);
+        st.go(3);
+      }
+    };
+    st.go(1);
+  }
+
+  /* ---------- Tangentes paralelas a una recta dada ---------- */
+  function labTan() {
+    const h = slider('s-tan-h'), k = slider('s-tan-k'), r = slider('s-tan-r'), a = slider('s-tan-a'), b = slider('s-tan-b');
+    let ex = null;
+    const cur = () => ex || { h: h.v, k: k.v, r2: r.v * r.v, A: a.v, B: b.v };
+    const p = new Plot($('c-tan'), {
+      range: 10,
+      draw(P) {
+        const { h: H, k: K, r2, A, B } = cur(), R = Math.sqrt(r2), n = Math.hypot(A, B);
+        P.circle(H, K, R, C.blue, 2.8, 'rgba(42,93,159,.06)');
+        if (!n) { P.point(H, K, C.blue, 'C'); return; }
+        const u = [A / n, B / n], s0 = A * H + B * K;
+        P.lineABC(A, B, -s0, C.grey, 1.5, [4, 5]);
+        P.segment(H - R * u[0], K - R * u[1], H + R * u[0], K + R * u[1], C.gold, 2.5);
+        [1, -1].forEach((g, i) => {
+          const T = [H + g * R * u[0], K + g * R * u[1]];
+          P.lineABC(A, B, -(A * T[0] + B * T[1]), C.red, 2.8);
+          P.lineLabel('t' + '₁₂'[i], T[0], T[1], B, -A, C.red);
+          P.rightAngle(T, [-g * u[0], -g * u[1]], [-u[1], u[0]], C.ink);
+          P.point(T[0], T[1], C.red, 'T' + '₁₂'[i]);
+        });
+        P.text('r', H + R * u[0] / 2, K + R * u[1] / 2, C.gold, 8, -4, '700 14px Inter, sans-serif');
+        P.point(H, K, C.blue, 'C');
+      }
+    });
+    function out() {
+      const { h: H, k: K, r2, A, B } = cur(), o = $('o-tan');
+      if (!A && !B) { o.textContent = 'A y B no pueden ser ambos 0.'; return; }
+      const n2 = A * A + B * B, s0 = A * H + B * K, q2 = r2 * n2, q = Math.sqrt(q2), li = poly([[A, 'x'], [B, 'y']]);
+      const cc = [1, -1].map(g => -s0 + g * q), ok = raizTex(q2), fin = (v) => ok && !ok.includes('sqrt') ? general([A, B, v]) : `${li}${v < 0 ? '-' : '+'}${fmt(Math.abs(v))}=0`;
+      o.innerHTML = rows([
+        ['Centro y radio', `\\azul{C(${num(H)},\\,${num(K)})},\\quad \\oro{r=${raiz(r2)}}`],
+        ['1. Rectas buscadas', `${li}+\\rojo{c}=0`],
+        ['2. Distancia de C a la recta = r', `\\frac{|${s0 ? num(s0) : ''}${s0 ? '+' : ''}\\rojo{c}|}{${raizTex(n2)}}=\\oro{${raizTex(r2) || fmt(Math.sqrt(r2))}}`],
+        ['3. Despeja', `${s0 ? num(s0) + '+' : ''}\\rojo{c}=\\pm ${raiz(q2)}\\ \\Rightarrow\\ \\rojo{c}=${num(cc[0])},\\ \\rojo{c}=${num(cc[1])}`],
+        ['4. Tangentes', `\\rojo{${fin(cc[0])}}`], ['', `\\rojo{${fin(cc[1])}}`],
+      ]) + '<div class="hint">Toda tangente es perpendicular al radio en el punto de contacto: por eso el centro queda justo a la distancia r.</div>';
+    }
+    const upd = () => { out(); p.render(); };
+    const caja = () => [[h.v - r.v, k.v - r.v], [h.v + r.v, k.v + r.v]];
+    [h, k, r, a, b].forEach(s => s.on(() => { ex = null; p.follow(caja()); upd(); }));
+    LABS.tan = {
+      el: labOf('c-tan'),
+      load(d) {
+        ex = { ...d }; put(h, d.h); put(k, d.k); put(r, Math.sqrt(d.r2)); put(a, d.A); put(b, d.B);
+        const q = Math.sqrt(d.r2); p.focus([[d.h - q, d.k - q], [d.h + q, d.k + q]]); upd();
+      }
+    };
+    upd();
+  }
+
+  /* ---------- Elipse ---------- */
+  function labElip() {
+    const o = $('s-elip-o'), h = slider('s-elip-h'), k = slider('s-elip-k'), a = slider('s-elip-a'), b = slider('s-elip-b'), t = slider('s-elip-t', v => v.toFixed(2));
+    const kabc = $('k-elip-abc'), klr = $('k-elip-lr'), kd = $('k-elip-d');
+    const play = playButton($('b-elip-jard'), ['▶ Método del jardinero', '⏹ Detener']);
+    let trace = null, R = null, ex = null; // trace: ángulo trazado en la animación; ex: valores exactos de un ejercicio
+    function params() {
+      let a2 = ex ? ex.a2 : a.v * a.v, b2 = ex ? ex.b2 : b.v * b.v;
+      if (b2 > a2) [a2, b2] = [b2, a2];
+      const horiz = o.value === 'h', c2 = a2 - b2, H = ex ? ex.h : h.v, K = ex ? ex.k : k.v;
+      const A = Math.sqrt(a2), B = Math.sqrt(b2);
+      return { H, K, a2, b2, c2, A, B, c: Math.sqrt(c2), horiz, rx: horiz ? A : B, ry: horiz ? B : A, rx2: horiz ? a2 : b2, ry2: horiz ? b2 : a2 };
+    }
+    const eje = (q, d) => q.horiz ? [q.H + d, q.K] : [q.H, q.K + d]; // punto sobre el eje focal, a distancia d del centro
+    const p = new Plot($('c-elip'), {
+      range: 10,
+      draw(P) {
+        if (R && R.active && R.ghost) { const g = R.target; P.ellipse(g.h, g.k, g.rx, g.ry, GHOST, 2.5, [8, 6]); }
+        const q = params(), { H, K, A, B, c, horiz, rx, ry } = q;
+        if (trace === null) P.ellipse(H, K, rx, ry, C.blue, 3);
+        else P.param(s => H + rx * Math.cos(s), s => K + ry * Math.sin(s), 0, trace, C.blue, 3.5, Math.max(2, Math.round(trace * 70)));
+        P.segment(H - rx, K, H + rx, K, '#999', 1, [3, 3]); P.segment(H, K - ry, H, K + ry, '#999', 1, [3, 3]);
+        const F1 = eje(q, -c), F2 = eje(q, c);
+        if (kd.checked && c > 1e-9) [1, -1].forEach(g => { // directrices a distancia a/e del centro
+          const d = g * A * A / c;
+          if (horiz) P.lineABC(1, 0, -(H + d), C.grey, 1.5, [6, 4]); else P.lineABC(0, 1, -(K + d), C.grey, 1.5, [6, 4]);
+        });
+        if (klr.checked) [F1, F2].forEach(F => {
+          const l = B * B / A;
+          if (horiz) P.segment(F[0], F[1] - l, F[0], F[1] + l, C.gold, 3); else P.segment(F[0] - l, F[1], F[0] + l, F[1], C.gold, 3);
+        });
+        const ang = trace === null ? t.v : trace, X = H + rx * Math.cos(ang), Y = K + ry * Math.sin(ang);
+        if (trace !== null) {
+          P.path([F1, [X, Y], F2], '#8b5a2b', 2.5);
+          [F1, F2].forEach(f => P.circle(f[0], f[1], 0.22, '#3b2a1a', 2, '#fff'));
+          P.text('hilo de largo 2a = ' + fmt(2 * A, 2), H, K - ry, '#8b5a2b', 0, 22, '700 12.5px Inter, sans-serif', 'center');
+        } else {
+          P.segment(X, Y, F1[0], F1[1], C.green, 2); P.segment(X, Y, F2[0], F2[1], C.purple, 2);
+        }
+        if (kabc.checked && trace === null) {
+          const V = horiz ? [H, K + B] : [H + B, K];
+          P.segment(H, K, V[0], V[1], C.green, 3); P.segment(H, K, F2[0], F2[1], C.purple, 3); P.segment(V[0], V[1], F2[0], F2[1], C.red, 3);
+          P.text('b', (H + V[0]) / 2, (K + V[1]) / 2, C.green, horiz ? -14 : 0, horiz ? 4 : -8, '700 14px Inter, sans-serif');
+          P.text('c', (H + F2[0]) / 2, (K + F2[1]) / 2, C.purple, horiz ? 0 : 8, horiz ? 18 : 4, '700 14px Inter, sans-serif');
+          P.text('a', (V[0] + F2[0]) / 2, (V[1] + F2[1]) / 2, C.red, 8, -6, '700 14px Inter, sans-serif');
+          const m = (s, X0, dx, dy) => { P.point(X0[0], X0[1], C.ink, ''); P.text(s, X0[0], X0[1], C.ink, dx, dy, '600 13px Inter, sans-serif', 'center'); };
+          const side = horiz ? [[-14, 5], [13, 5], [0, 19], [0, -11]] : [[0, 19], [0, -11], [-15, 5], [14, 5]];
+          m("V'", eje(q, -A), ...side[0]); m('V', eje(q, A), ...side[1]);
+          m("B'", horiz ? [H, K - B] : [H - B, K], ...side[2]); m('B', horiz ? [H, K + B] : [H + B, K], ...side[3]);
+        }
+        P.point(F1[0], F1[1], C.red, "F'"); P.point(F2[0], F2[1], C.red, 'F'); P.point(H, K, C.ink, 'C');
+        P.point(X, Y, C.gold, trace !== null ? '✎' : 'P');
+      }
+    });
+    function out() {
+      const q = params(), { H, K, a2, b2, c2, A, c, horiz, rx, ry, rx2, ry2 } = q;
+      const ang = trace === null ? t.v : trace, X = H + rx * Math.cos(ang), Y = K + ry * Math.sin(ang);
+      const F1 = eje(q, -c), F2 = eje(q, c), d1 = Math.hypot(X - F1[0], Y - F1[1]), d2 = Math.hypot(X - F2[0], Y - F2[1]);
+      const pt = (s, v2) => horiz ? `(${mas(H, s, v2)},\\,${num(K)})` : `(${num(H)},\\,${mas(K, s, v2)})`; // sobre el eje focal
+      const pn = (s, v2) => horiz ? `(${num(H)},\\,${mas(K, s, v2)})` : `(${mas(H, s, v2)},\\,${num(K)})`; // sobre el eje normal
+      const circ = c2 < 1e-9;
+      $('o-elip').innerHTML = rows([
+        [forma(H, K), `\\frac{${shift('x', H)}^2}{${den(rx2)}}+\\frac{${shift('y', K)}^2}{${den(ry2)}}=1`],
+        ['General', general([ry2, rx2, -2 * ry2 * H, -2 * rx2 * K, ry2 * H * H + rx2 * K * K - rx2 * ry2], CON)],
+        ['Semiejes', `\\rojo{a=${raiz(a2)}},\\quad \\verde{b=${raiz(b2)}}`],
+        ['Relación', `\\morado{c}^2=\\rojo{a}^2-\\verde{b}^2=${num(a2)}-${num(b2)}=${num(c2)}\\ \\Rightarrow\\ \\morado{c=${raiz(c2)}}`],
+        ['Centro', `C(${num(H)},\\,${num(K)})`],
+        ['Vértices', `V'${pt(-1, a2)},\\quad V${pt(1, a2)}`],
+        ['Focos', `\\rojo{F'${pt(-1, c2)},\\quad F${pt(1, c2)}}`],
+        ['Extremos del eje menor', `B'${pn(-1, b2)},\\quad B${pn(1, b2)}`],
+        ['Excentricidad', `e=\\frac ca=${raiz(c2 / a2)}`],
+        ['Lado recto', `\\oro{LR=\\frac{2b^2}{a}=${raiz(4 * b2 * b2 / a2)}}`],
+        ['Radios vectores', `\\verde{F'P}+\\morado{FP}=${fmt(d1, 2)}+${fmt(d2, 2)}=${fmt(d1 + d2, 2)}=2a`],
+      ]) + (!ex && b.v > a.v ? '<div class="hint">Como b &gt; a, se intercambiaron para que a sea el semieje mayor.</div>' : '') + (circ ? '<div><b>a = b: ¡es una circunferencia!</b></div>' : '');
+      if (R) R.update();
+    }
+    const upd = () => { out(); p.render(); };
+    const caja = () => { const q = params(); return [[q.H - q.rx, q.K - q.ry], [q.H + q.rx, q.K + q.ry]]; };
+    [h, k, a, b].forEach(s => s.on(() => { ex = null; p.follow(caja()); upd(); })); t.on(upd); o.addEventListener('change', upd);
+    [kabc, klr, kd].forEach(q => q.addEventListener('change', upd));
+    $('b-elip-jard').onclick = () => {
+      if (play.playing) { play.stop(); trace = null; upd(); return; }
+      play.start(6000, (q) => { trace = ease(q) * 2 * Math.PI; t.v = Math.min(6.283, trace); upd(); }, () => { trace = null; upd(); });
+    };
+    R = reto($('r-elip'), {
+      make() {
+        const A = rnd(3, 8), B = rnd(1, A - 1), horiz = Math.random() < 0.5;
+        return { h: rnd(-4, 4), k: rnd(-4, 4), rx: horiz ? A : B, ry: horiz ? B : A };
+      },
+      tex(g) { return `\\frac{${shift('x', g.h)}^2}{${g.rx * g.rx}}+\\frac{${shift('y', g.k)}^2}{${g.ry * g.ry}}=1`; },
+      check(g) { const q = params(); return q.H === g.h && q.K === g.k && q.rx === g.rx && q.ry === g.ry; },
+      redraw() { p.render(); },
+    });
+    LABS.elip = {
+      el: labOf('c-elip'),
+      load(d) { // {o, h, k, a, b} o bien {…, a2, b2} cuando a o b son raíces
+        const a2 = d.a2 ?? d.a * d.a, b2 = d.b2 ?? d.b * d.b;
+        o.value = d.o; put(h, d.h); put(k, d.k); put(a, Math.sqrt(a2)); put(b, Math.sqrt(b2));
+        ex = { h: d.h, k: d.k, a2, b2 };
+        p.focus(caja()); upd();
+      }
+    };
+    upd();
+  }
+
+  /* ---------- Parábola ---------- */
   function labPar() {
     const o = $('s-par-o'), h = slider('s-par-h'), k = slider('s-par-k'), pp = slider('s-par-p'), kd = $('k-par-d'), kr = $('k-par-r');
-    let Q, R = null;
+    let Q, R = null, ex = null;
+    const cur = () => ex || { h: h.v, k: k.v, p: pp.v };
     const p = new Plot($('c-par'), {
       range: 10, snap: 0,
       draw(P) {
-        if (R && R.active && R.ghost) { const t = R.target; parabola(P, t.o === 'v', t.h, t.k, t.p, GHOST, 2.5, [8, 6]); }
-        const H = h.v, K = k.v, p4 = pp.v, vert = o.value === 'v';
+        if (R && R.active && R.ghost) { const t = R.target; P.parabola(t.o === 'v', t.h, t.k, t.p, GHOST, 2.5, [8, 6]); }
+        const { h: H, k: K, p: p4 } = cur(), vert = o.value === 'v';
         if (p4 === 0) { P.text('p = 0: la parábola degenera', -8, 8, C.red, 0, 0); return; }
         const F = vert ? [H, K + p4] : [H + p4, K];
         if (kr.checked) rays(P, vert, H, K, p4, F);
-        parabola(P, vert, H, K, p4, C.blue, 3);
+        P.parabola(vert, H, K, p4, C.blue, 3);
         if (vert) {
           P.lineABC(0, 1, -(K - p4), C.red, 1.8, [7, 4]);
           P.lineABC(1, 0, -H, '#bbb', 1, [2, 4]);
@@ -124,7 +351,7 @@
           P.segment(Q.x, Q.y, F[0], F[1], C.green, 2);
           P.segment(Q.x, Q.y, Dp[0], Dp[1], C.green, 2);
           P.text('d = ' + fmt(d, 2), (Q.x + F[0]) / 2, (Q.y + F[1]) / 2, C.green, 6, -4, '700 12.5px Inter, sans-serif');
-          P.text('d = ' + fmt(d, 2), (Q.x + Dp[0]) / 2, (Q.y + Dp[1]) / 2, C.green, 6, -4, '700 12.5px Inter, sans-serif');
+          P.text('d = ' + fmt(d, 2), (Q.x + Dp[0]) / 2, (Q.y + Dp[1]) / 2, C.green, vert ? 6 : 0, vert ? -4 : 17, '700 12.5px Inter, sans-serif', vert ? 'left' : 'center');
         }
       },
       onChange: () => out()
@@ -145,150 +372,84 @@
     const loop = whileVisible($('c-par'), (t) => { p.dashOffset = -((t / 25) % 18); p.render(); });
 
     function out() {
-      const H = h.v, K = k.v, p4 = pp.v, vert = o.value === 'v';
+      const { h: H, k: K, p: p4 } = cur(), vert = o.value === 'v';
       if (p4 === 0) { $('o-par').innerHTML = 'Elige p ≠ 0.'; return; }
-      const gen = vert
-        ? 'x^2 ' + plusFirst(poly([[-2 * H, 'x'], [-4 * p4, 'y'], [H * H + 4 * p4 * K, '']])) + '=0'
-        : 'y^2 ' + plusFirst(poly([[-4 * p4, 'x'], [-2 * K, 'y'], [K * K + 4 * p4 * H, '']])) + '=0';
+      const cuatro = (v) => `${Math.abs(4 * p4) === 1 ? (p4 < 0 ? '-' : '') : num(4 * p4)}${v}`;
+      const gen = vert ? general([1, -2 * H, -4 * p4, H * H + 4 * p4 * K], ['x^2', 'x', 'y', '']) : general([1, -4 * p4, -2 * K, K * K + 4 * p4 * H], ['y^2', 'x', 'y', '']);
+      const l = 2 * Math.abs(p4), F = vert ? [H, K + p4] : [H + p4, K], pt = (x, y) => `(${num(x)},\\,${num(y)})`;
       $('o-par').innerHTML = rows([
-        ['Ordinaria', vert ? `${shift('x', H)}^2=${fmt(4 * p4)}${shift('y', K)}` : `${shift('y', K)}^2=${fmt(4 * p4)}${shift('x', H)}`],
+        [forma(H, K), vert ? `${shift('x', H)}^2=${cuatro(shift('y', K))}` : `${shift('y', K)}^2=${cuatro(shift('x', H))}`],
         ['General', gen],
-        ['Vértice', `V(${fmt(H)},\\,${fmt(K)})`],
-        ['Foco', vert ? `\\rojo{F(${fmt(H)},\\,${fmt(K + p4)})}` : `\\rojo{F(${fmt(H + p4)},\\,${fmt(K)})}`],
-        ['Directriz', vert ? `\\rojo{y=${fmt(K - p4)}}` : `\\rojo{x=${fmt(H - p4)}}`],
-        ['Eje', vert ? `x=${fmt(H)}` : `y=${fmt(K)}`],
-        ['Lado recto', `\\oro{LR=|4p|=${fmt(Math.abs(4 * p4))}}`],
-      ]) + `<div><b>Abre hacia ${vert ? (p4 > 0 ? 'arriba' : 'abajo') : (p4 > 0 ? 'la derecha' : 'la izquierda')}</b>${kd.checked ? ': cada punto está a la <b style="color:#2f7d4f">misma distancia</b> del foco y de la directriz.' : '.'}</div>` +
+        ['Distancia focal', `4p=${num(4 * p4)}\\ \\Rightarrow\\ p=${num(p4)}`],
+        ['Vértice', `V${pt(H, K)}`],
+        ['Foco', `\\rojo{F${pt(...F)}}`],
+        ['Directriz', `\\rojo{${vert ? `y=${num(K - p4)}` : `x=${num(H - p4)}`}}`],
+        ['Eje focal', vert ? `x=${num(H)}` : `y=${num(K)}`],
+        ['Lado recto', `\\oro{LR=|4p|=${num(Math.abs(4 * p4))}}`],
+        ['Extremos del lado recto', `L'${vert ? pt(H - l, F[1]) : pt(F[0], K - l)},\\ L${vert ? pt(H + l, F[1]) : pt(F[0], K + l)}`],
+      ]) + `<div><b>${vert ? 'Vertical' : 'Horizontal'}: abre hacia ${vert ? (p4 > 0 ? 'arriba' : 'abajo') : (p4 > 0 ? 'la derecha' : 'la izquierda')}</b>${kd.checked ? '. Cada punto está a la <b style="color:#2f7d4f">misma distancia</b> del foco y de la directriz.' : '.'}</div>` +
         (kr.checked ? '<div class="hint">Los rayos que llegan paralelos al eje rebotan y pasan todos por el foco: así funcionan las antenas parabólicas.</div>' : '');
       if (R) R.update();
     }
     const upd = () => { out(); p.render(); };
-    [h, k, pp].forEach(s => s.on(upd)); o.addEventListener('change', upd);
+    const caja = () => { const c = cur(), l = 2 * Math.abs(c.p); return o.value === 'v' ? [[c.h - l, c.k], [c.h + l, c.k + c.p]] : [[c.h, c.k - l], [c.h + c.p, c.k + l]]; };
+    [h, k, pp].forEach(s => s.on(() => { ex = null; p.follow(caja()); upd(); })); o.addEventListener('change', upd);
     kd.addEventListener('change', () => { p.points = kd.checked ? [Q] : []; upd(); });
     kr.addEventListener('change', () => { loop.on = kr.checked && !reduceMotion(); p.dashOffset = 0; upd(); });
     R = reto($('r-par'), {
       make() { return { o: pick(['v', 'h']), h: rnd(-5, 5), k: rnd(-5, 5), p: pick([-2, -1.5, -1, -0.5, 0.5, 1, 1.5, 2]) }; },
       tex(t) { return t.o === 'v' ? `${shift('x', t.h)}^2=${fmt(4 * t.p)}${shift('y', t.k)}` : `${shift('y', t.k)}^2=${fmt(4 * t.p)}${shift('x', t.h)}`; },
-      check(t) { return o.value === t.o && h.v === t.h && k.v === t.k && pp.v === t.p; },
+      check(t) { const q = cur(); return o.value === t.o && q.h === t.h && q.k === t.k && q.p === t.p; },
       redraw() { p.render(); },
     });
-    LABS.par = { el: labOf('c-par'), load(d) { o.value = d.o; h.v = d.h; k.v = d.k; pp.v = d.p; upd(); } };
-    upd();
-  }
-
-  /* ---------- 13. Elipse ---------- */
-  function labElip() {
-    const o = $('s-elip-o'), h = slider('s-elip-h'), k = slider('s-elip-k'), a = slider('s-elip-a'), b = slider('s-elip-b'), t = slider('s-elip-t', v => v.toFixed(2));
-    const kabc = $('k-elip-abc');
-    const play = playButton($('b-elip-jard'), ['▶ Método del jardinero', '⏹ Detener']);
-    let trace = null, R = null; // trace: ángulo trazado durante la animación
-    function params() {
-      let A = a.v, B = b.v;
-      if (B > A) [A, B] = [B, A];
-      const horiz = o.value === 'h';
-      const rx = horiz ? A : B, ry = horiz ? B : A;
-      return { H: h.v, K: k.v, A, B, c: Math.sqrt(A * A - B * B), horiz, rx, ry };
-    }
-    const p = new Plot($('c-elip'), {
-      range: 10,
-      draw(P) {
-        if (R && R.active && R.ghost) { const g = R.target; P.param(s => g.h + g.rx * Math.cos(s), s => g.k + g.ry * Math.sin(s), 0, 2 * Math.PI, GHOST, 2.5, 300, [8, 6]); }
-        const { H, K, A, B, c, horiz, rx, ry } = params();
-        if (trace === null) P.param(s => H + rx * Math.cos(s), s => K + ry * Math.sin(s), 0, 2 * Math.PI, C.blue, 3, 400);
-        else P.param(s => H + rx * Math.cos(s), s => K + ry * Math.sin(s), 0, trace, C.blue, 3.5, Math.max(2, Math.round(trace * 70)));
-        P.segment(H - rx, K, H + rx, K, '#999', 1, [3, 3]); P.segment(H, K - ry, H, K + ry, '#999', 1, [3, 3]);
-        const F1 = horiz ? [H - c, K] : [H, K - c], F2 = horiz ? [H + c, K] : [H, K + c];
-        if (c > 1e-9) {
-          const dd = A * A / c; // directrices a distancia a/e del centro
-          if (horiz) { P.lineABC(1, 0, -(H + dd), C.grey, 1, [6, 4]); P.lineABC(1, 0, -(H - dd), C.grey, 1, [6, 4]); }
-          else { P.lineABC(0, 1, -(K + dd), C.grey, 1, [6, 4]); P.lineABC(0, 1, -(K - dd), C.grey, 1, [6, 4]); }
-        }
-        const ang = trace === null ? t.v : trace;
-        const X = H + rx * Math.cos(ang), Y = K + ry * Math.sin(ang);
-        if (trace !== null) {
-          P.path([F1, [X, Y], F2], '#8b5a2b', 2.5);
-          [F1, F2].forEach(f => P.circle(f[0], f[1], 0.22, '#3b2a1a', 2, '#fff'));
-          P.text('hilo de largo 2a = ' + fmt(2 * A, 2), H, K - ry, '#8b5a2b', 0, 22, '700 12.5px Inter, sans-serif', 'center');
-        } else {
-          P.segment(X, Y, F1[0], F1[1], C.green, 2); P.segment(X, Y, F2[0], F2[1], C.purple, 2);
-        }
-        if (kabc.checked) {
-          const V = horiz ? [H, K + B] : [H + B, K];
-          P.segment(H, K, V[0], V[1], C.green, 3);
-          P.segment(H, K, F2[0], F2[1], C.purple, 3);
-          P.segment(V[0], V[1], F2[0], F2[1], C.red, 3);
-          P.text('b', (H + V[0]) / 2, (K + V[1]) / 2, C.green, horiz ? -14 : 0, horiz ? 4 : -8, '700 14px Inter, sans-serif');
-          P.text('c', (H + F2[0]) / 2, (K + F2[1]) / 2, C.purple, horiz ? 0 : 8, horiz ? 18 : 4, '700 14px Inter, sans-serif');
-          P.text('a', (V[0] + F2[0]) / 2, (V[1] + F2[1]) / 2, C.red, 8, -6, '700 14px Inter, sans-serif');
-        }
-        P.point(F1[0], F1[1], C.red, 'F₁'); P.point(F2[0], F2[1], C.red, 'F₂'); P.point(H, K, C.ink, 'C');
-        P.point(X, Y, C.gold, trace !== null ? '✎' : 'P');
+    LABS.par = {
+      el: labOf('c-par'),
+      load(d) { // {o, h, k, p}; opcionales: P (punto de la curva donde colocar P) y rayos
+        o.value = d.o; put(h, d.h); put(k, d.k); put(pp, d.p); ex = { h: d.h, k: d.k, p: d.p };
+        kr.checked = !!d.rayos; loop.on = kr.checked && !reduceMotion();
+        const l = 2 * Math.abs(d.p), vert = d.o === 'v', F = vert ? [d.h, d.k + d.p] : [d.h + d.p, d.k];
+        const L = vert ? [[F[0] - l, F[1]], [F[0] + l, F[1]]] : [[F[0], F[1] - l], [F[0], F[1] + l]];
+        [Q.x, Q.y] = d.P || L[1];
+        p.focus([...caja(), [Q.x, Q.y]], 3); upd();
       }
-    });
-    function out() {
-      const { H, K, A, B, c, horiz, rx, ry } = params();
-      const ang = trace === null ? t.v : trace;
-      const X = H + rx * Math.cos(ang), Y = K + ry * Math.sin(ang);
-      const F1 = horiz ? [H - c, K] : [H, K - c], F2 = horiz ? [H + c, K] : [H, K + c];
-      const d1 = Math.hypot(X - F1[0], Y - F1[1]), d2 = Math.hypot(X - F2[0], Y - F2[1]);
-      const Ax = ry * ry, Cy = rx * rx;
-      const gen = poly([[Ax, 'x^2'], [Cy, 'y^2'], [-2 * Ax * H, 'x'], [-2 * Cy * K, 'y'], [Ax * H * H + Cy * K * K - Ax * Cy, '']]) + '=0';
-      $('o-elip').innerHTML = rows([
-        ['Ordinaria', `\\frac{${shift('x', H)}^2}{${fmt(rx * rx)}}+\\frac{${shift('y', K)}^2}{${fmt(ry * ry)}}=1`],
-        ['General', gen],
-        ['a, b, c', `\\rojo{a=${fmt(A)}},\\ \\verde{b=${fmt(B)}},\\ \\morado{c}=\\sqrt{a^2-b^2}=\\morado{${fmt(c)}}`],
-        ['Relación', `\\rojo{a}^2=\\verde{b}^2+\\morado{c}^2:\\ ${fmt(A * A)}=${fmt(B * B)}+${fmt(c * c)}`],
-        ['Vértices', horiz ? `(${fmt(H - A)},${fmt(K)}),\\ (${fmt(H + A)},${fmt(K)})` : `(${fmt(H)},${fmt(K - A)}),\\ (${fmt(H)},${fmt(K + A)})`],
-        ['Focos', `\\rojo{(${fmt(F1[0])},${fmt(F1[1])}),\\ (${fmt(F2[0])},${fmt(F2[1])})}`],
-        ['Excentricidad', `e=\\frac ca=${fmt(c / A)}`],
-        ['Lado recto', `\\frac{2b^2}{a}=${fmt(2 * B * B / A)}`],
-        ['Propiedad', `\\verde{d_1}+\\morado{d_2}=${fmt(d1)}+${fmt(d2)}=${fmt(d1 + d2)}=2a`],
-      ]) + (b.v > a.v ? '<div class="hint">Como b &gt; a, se intercambiaron para que a sea el semieje mayor.</div>' : '') + (c < 1e-9 ? '<div><b>a = b: ¡es una circunferencia!</b></div>' : '');
-      if (R) R.update();
-    }
-    const upd = () => { out(); p.render(); };
-    [h, k, a, b, t].forEach(s => s.on(upd)); o.addEventListener('change', upd);
-    kabc.addEventListener('change', upd);
-    $('b-elip-jard').onclick = () => {
-      if (play.playing) { play.stop(); trace = null; upd(); return; }
-      play.start(6000, (q) => { trace = ease(q) * 2 * Math.PI; t.v = Math.min(6.283, trace); upd(); }, () => { trace = null; upd(); });
     };
-    R = reto($('r-elip'), {
-      make() {
-        const A = rnd(3, 8), B = rnd(1, A - 1), horiz = Math.random() < 0.5;
-        return { h: rnd(-4, 4), k: rnd(-4, 4), rx: horiz ? A : B, ry: horiz ? B : A };
-      },
-      tex(g) { return `\\frac{${shift('x', g.h)}^2}{${g.rx * g.rx}}+\\frac{${shift('y', g.k)}^2}{${g.ry * g.ry}}=1`; },
-      check(g) { const q = params(); return q.H === g.h && q.K === g.k && q.rx === g.rx && q.ry === g.ry; },
-      redraw() { p.render(); },
-    });
-    LABS.elip = { el: labOf('c-elip'), load(d) { o.value = d.o; h.v = d.h; k.v = d.k; a.v = d.a; b.v = d.b; upd(); } };
     upd();
   }
 
-  /* ---------- 14. Hipérbola ---------- */
+  /* ---------- Hipérbola ---------- */
   function labHip() {
     const o = $('s-hip-o'), h = slider('s-hip-h'), k = slider('s-hip-k'), a = slider('s-hip-a'), b = slider('s-hip-b'), t = slider('s-hip-t', v => v.toFixed(2));
-    const kc = $('k-hip-c');
+    const kc = $('k-hip-c'), kj = $('k-hip-conj'), klr = $('k-hip-lr');
     const play = playButton($('b-hip-trazar'), ['▶ Trazar punto a punto', '⏹ Detener']);
-    let trace = null, R = null; // trace ∈ [0,1]: primera mitad rama derecha/superior, segunda mitad la otra
+    let trace = null, R = null, ex = null; // trace ∈ [0,1]: primera mitad rama derecha/superior, segunda mitad la otra
     const S = 2.3;
+    const params = () => {
+      const a2 = ex ? ex.a2 : a.v * a.v, b2 = ex ? ex.b2 : b.v * b.v;
+      return { H: ex ? ex.h : h.v, K: ex ? ex.k : k.v, a2, b2, c2: a2 + b2, A: Math.sqrt(a2), B: Math.sqrt(b2), c: Math.sqrt(a2 + b2), horiz: o.value === 'h' };
+    };
+    const eje = (q, d) => q.horiz ? [q.H + d, q.K] : [q.H, q.K + d];
     const pt = (H, K, A, B, horiz, s, sign = 1) => horiz ? [H + sign * A * Math.cosh(s), K + B * Math.sinh(s)] : [H + B * Math.sinh(s), K + sign * A * Math.cosh(s)];
     const p = new Plot($('c-hip'), {
       range: 10,
       draw(P) {
-        if (R && R.active && R.ghost) { const g = R.target; hyperbola(P, g.h, g.k, g.a, g.b, g.o === 'h', GHOST, 2.5, [8, 6]); }
-        const H = h.v, K = k.v, A = a.v, B = b.v, c = Math.hypot(A, B), horiz = o.value === 'h';
+        if (R && R.active && R.ghost) { const g = R.target; P.hyperbola(g.h, g.k, g.a, g.b, g.o === 'h', GHOST, 2.5, [8, 6]); }
+        const q = params(), { H, K, A, B, c, horiz } = q;
         const rx = horiz ? A : B, ry = horiz ? B : A;
-        P.polygon([[H - rx, K - ry], [H + rx, K - ry], [H + rx, K + ry], [H - rx, K + ry]], '#c9c2b0', null, 1);
+        P.polygon([[H - rx, K - ry], [H + rx, K - ry], [H + rx, K + ry], [H - rx, K + ry]], '#c9c2b0', null, 1.3);
         P.lineThrough(H, K, H + rx, K + ry, C.grey, 1.3, [6, 4]);
         P.lineThrough(H, K, H + rx, K - ry, C.grey, 1.3, [6, 4]);
-        if (trace === null) hyperbola(P, H, K, A, B, horiz, C.blue, 3);
+        if (kj.checked) P.hyperbola(H, K, B, A, !horiz, C.teal, 2.2, [9, 5]);
+        if (trace === null) P.hyperbola(H, K, A, B, horiz, C.blue, 3);
         else {
           const q1 = Math.min(1, trace * 2), q2 = Math.max(0, trace * 2 - 1);
           P.param(s => pt(H, K, A, B, horiz, s)[0], s => pt(H, K, A, B, horiz, s)[1], -S, -S + 2 * S * q1, C.blue, 3.5, 300);
           if (q2 > 0) P.param(s => pt(H, K, A, B, horiz, s, -1)[0], s => pt(H, K, A, B, horiz, s, -1)[1], -S, -S + 2 * S * q2, C.blue, 3.5, 300);
         }
+        const F1 = eje(q, -c), F2 = eje(q, c);
+        if (klr.checked) [F1, F2].forEach(F => {
+          const l = B * B / A;
+          if (horiz) P.segment(F[0], F[1] - l, F[0], F[1] + l, C.gold, 3); else P.segment(F[0] - l, F[1], F[0] + l, F[1], C.gold, 3);
+        });
         if (kc.checked) {
           P.circle(H, K, c, C.purple, 1.3, null, [6, 5]);
           P.segment(H, K, H + rx, K + ry, C.purple, 3);
@@ -298,45 +459,58 @@
           P.text('a', horiz ? H + A / 2 : H, horiz ? K : K + A / 2, C.red, horiz ? 0 : -14, horiz ? 18 : 4, '700 14px Inter, sans-serif');
           P.text('b', horiz ? H + A : H + B / 2, horiz ? K + B / 2 : K + A, C.green, horiz ? 8 : 0, horiz ? 4 : -8, '700 14px Inter, sans-serif');
         }
-        const F1 = horiz ? [H - c, K] : [H, K - c], F2 = horiz ? [H + c, K] : [H, K + c];
         const [X, Y] = trace === null ? pt(H, K, A, B, horiz, t.v)
           : trace <= 0.5 ? pt(H, K, A, B, horiz, -S + 4 * S * trace) : pt(H, K, A, B, horiz, -S + 2 * S * (trace * 2 - 1), -1);
         P.segment(X, Y, F1[0], F1[1], C.green, 2); P.segment(X, Y, F2[0], F2[1], C.purple, 2);
-        P.point(F1[0], F1[1], C.red, 'F₁'); P.point(F2[0], F2[1], C.red, 'F₂'); P.point(H, K, C.ink, 'C');
+        P.point(...eje(q, -A), C.ink, "V'"); P.point(...eje(q, A), C.ink, 'V');
+        const ld = horiz ? 'abajo' : 'izq'; P.point(F1[0], F1[1], C.red, "F'", false, ld); P.point(F2[0], F2[1], C.red, 'F', false, ld); P.point(H, K, C.ink, 'C');
         P.point(X, Y, C.gold, 'P');
         if (trace !== null) {
           const d1 = Math.hypot(X - F1[0], Y - F1[1]), d2 = Math.hypot(X - F2[0], Y - F2[1]);
-          P.text(`|d₁ − d₂| = ${fmt(Math.abs(d1 - d2), 2)} = 2a`, H, K + (horiz ? -ry : -A), C.ink, 0, 24, '700 13px Inter, sans-serif', 'center');
+          P.text(`|F'P − FP| = ${fmt(Math.abs(d1 - d2), 2)} = 2a`, H, K + (horiz ? -ry : -A), C.ink, 0, 24, '700 13px Inter, sans-serif', 'center');
         }
       }
     });
+    const ecu = (H, K, a2, b2, horiz) => {
+      const X = `\\frac{${shift('x', H)}^2}{${den(horiz ? a2 : b2)}}`, Y = `\\frac{${shift('y', K)}^2}{${den(horiz ? b2 : a2)}}`;
+      return horiz ? `${X}-${Y}=1` : `${Y}-${X}=1`;
+    };
+    // Forma general con el término positivo primero, como se acostumbra.
+    const gene = (H, K, a2, b2, horiz) => horiz
+      ? general([b2, -a2, -2 * b2 * H, 2 * a2 * K, b2 * H * H - a2 * K * K - a2 * b2], CON)
+      : general([b2, -a2, 2 * a2 * H, -2 * b2 * K, b2 * K * K - a2 * H * H - a2 * b2], ['y^2', 'x^2', 'x', 'y', '']);
     function out() {
-      const H = h.v, K = k.v, A = a.v, B = b.v, c = Math.hypot(A, B), horiz = o.value === 'h';
-      const F1 = horiz ? [H - c, K] : [H, K - c], F2 = horiz ? [H + c, K] : [H, K + c];
-      const [X, Y] = pt(H, K, A, B, horiz, t.v);
+      const q = params(), { H, K, a2, b2, c2, A, B, c, horiz } = q;
+      const F1 = eje(q, -c), F2 = eje(q, c), [X, Y] = pt(H, K, A, B, horiz, t.v);
       const d1 = Math.hypot(X - F1[0], Y - F1[1]), d2 = Math.hypot(X - F2[0], Y - F2[1]);
-      const sl = horiz ? B / A : A / B, rhs = A * A * B * B;
-      const gen = horiz
-        ? poly([[B * B, 'x^2'], [-A * A, 'y^2'], [-2 * B * B * H, 'x'], [2 * A * A * K, 'y'], [B * B * H * H - A * A * K * K - rhs, '']]) + '=0'
-        : poly([[-B * B, 'x^2'], [A * A, 'y^2'], [2 * B * B * H, 'x'], [-2 * A * A * K, 'y'], [-B * B * H * H + A * A * K * K - rhs, '']]) + '=0';
+      const pe = (s, v2) => horiz ? `(${mas(H, s, v2)},\\,${num(K)})` : `(${num(H)},\\,${mas(K, s, v2)})`;
+      const pn = (s, v2) => horiz ? `(${num(H)},\\,${mas(K, s, v2)})` : `(${mas(H, s, v2)},\\,${num(K)})`;
+      // Pendiente de las asíntotas: b/a si el eje transverso es horizontal, a/b si es vertical.
+      const m2 = horiz ? b2 / a2 : a2 / b2, m = raizTex(m2), sl = m === '1' ? '' : m || fmt(Math.sqrt(m2));
       $('o-hip').innerHTML = rows([
-        ['Ordinaria', horiz ? `\\frac{${shift('x', H)}^2}{${fmt(A * A)}}-\\frac{${shift('y', K)}^2}{${fmt(B * B)}}=1` : `\\frac{${shift('y', K)}^2}{${fmt(A * A)}}-\\frac{${shift('x', H)}^2}{${fmt(B * B)}}=1`],
-        ['General', gen],
-        ['a, b, c', `\\rojo{a=${fmt(A)}},\\ \\verde{b=${fmt(B)}},\\ \\morado{c}=\\sqrt{a^2+b^2}=\\morado{${fmt(c)}}`],
-        ['Relación', `\\morado{c}^2=\\rojo{a}^2+\\verde{b}^2:\\ ${fmt(c * c)}=${fmt(A * A)}+${fmt(B * B)}`],
-        ['Vértices', horiz ? `(${fmt(H - A)},${fmt(K)}),\\ (${fmt(H + A)},${fmt(K)})` : `(${fmt(H)},${fmt(K - A)}),\\ (${fmt(H)},${fmt(K + A)})`],
-        ['Focos', `\\rojo{(${fmt(F1[0])},${fmt(F1[1])}),\\ (${fmt(F2[0])},${fmt(F2[1])})}`],
-        ['Asíntotas', `${shift('y', K)}=\\pm${fmt(sl)}${shift('x', H)}`],
-        ['Excentricidad', `e=\\frac ca=${fmt(c / A)}`],
-        ['Lado recto', `\\frac{2b^2}{a}=${fmt(2 * B * B / A)}`],
-        ['Propiedad', `|\\verde{d_1}-\\morado{d_2}|=|${fmt(d1)}-${fmt(d2)}|=${fmt(Math.abs(d1 - d2))}=2a`],
-      ]) + (Math.abs(A - B) < 1e-9 ? '<div><b>a = b: hipérbola equilátera</b></div>' : '') +
+        [forma(H, K), ecu(H, K, a2, b2, horiz)],
+        ['General', gene(H, K, a2, b2, horiz)],
+        ['Semiejes', `\\rojo{a=${raiz(a2)}},\\quad \\verde{b=${raiz(b2)}}`],
+        ['Relación', `\\morado{c}^2=\\rojo{a}^2+\\verde{b}^2=${num(a2)}+${num(b2)}=${num(c2)}\\ \\Rightarrow\\ \\morado{c=${raiz(c2)}}`],
+        ['Centro', `C(${num(H)},\\,${num(K)})`],
+        ['Vértices', `V'${pe(-1, a2)},\\quad V${pe(1, a2)}`],
+        ['Focos', `\\rojo{F'${pe(-1, c2)},\\quad F${pe(1, c2)}}`],
+        ['Extremos del eje conjugado', `B'${pn(-1, b2)},\\quad B${pn(1, b2)}`],
+        ['Asíntotas', `${shift('y', K)}=\\pm ${sl}${shift('x', H)}`],
+        ['Excentricidad', `e=\\frac ca=${raiz(c2 / a2)}`],
+        ['Lado recto', `\\oro{LR=\\frac{2b^2}{a}=${raiz(4 * b2 * b2 / a2)}}`],
+        ['Radios vectores', `|\\verde{F'P}-\\morado{FP}|=|${fmt(d1, 2)}-${fmt(d2, 2)}|=${fmt(Math.abs(d1 - d2), 2)}=2a`],
+        ...(kj.checked ? [['Conjugada', `\\turq{${ecu(H, K, b2, a2, !horiz)}}`]] : []),
+      ]) + (Math.abs(a2 - b2) < 1e-9 ? '<div><b>a = b: hipérbola equilátera (rectangular).</b> Sus asíntotas son perpendiculares y e = √2.</div>' : '') +
+        (kj.checked ? '<div class="hint">La conjugada (línea verde azulada) comparte el centro, el rectángulo y las asíntotas; solo se intercambian el eje transverso y el conjugado.</div>' : '') +
         (kc.checked ? '<div class="hint">La diagonal del rectángulo mide c: por eso el círculo morado pasa por los focos.</div>' : '');
       if (R) R.update();
     }
     const upd = () => { out(); p.render(); };
-    [h, k, a, b, t].forEach(s => s.on(upd)); o.addEventListener('change', upd);
-    kc.addEventListener('change', upd);
+    const caja = () => { const q = params(); return [[q.H - q.c, q.K - q.c], [q.H + q.c, q.K + q.c]]; };
+    [h, k, a, b].forEach(s => s.on(() => { ex = null; p.follow(caja()); upd(); })); t.on(upd); o.addEventListener('change', upd);
+    [kc, kj, klr].forEach(q => q.addEventListener('change', upd));
+    $('b-hip-equi').onclick = () => { ex = null; b.v = a.v; p.follow(caja()); upd(); };
     $('b-hip-trazar').onclick = () => {
       if (play.playing) { play.stop(); trace = null; upd(); return; }
       play.start(7000, (q) => { trace = q; p.render(); }, () => { trace = null; upd(); });
@@ -344,14 +518,22 @@
     R = reto($('r-hip'), {
       make() { return { o: pick(['h', 'v']), h: rnd(-3, 3), k: rnd(-3, 3), a: rnd(1, 5), b: rnd(1, 5) }; },
       tex(g) { return g.o === 'h' ? `\\frac{${shift('x', g.h)}^2}{${g.a * g.a}}-\\frac{${shift('y', g.k)}^2}{${g.b * g.b}}=1` : `\\frac{${shift('y', g.k)}^2}{${g.a * g.a}}-\\frac{${shift('x', g.h)}^2}{${g.b * g.b}}=1`; },
-      check(g) { return o.value === g.o && h.v === g.h && k.v === g.k && a.v === g.a && b.v === g.b; },
+      check(g) { const q = params(); return o.value === g.o && q.H === g.h && q.K === g.k && q.A === g.a && q.B === g.b; },
       redraw() { p.render(); },
     });
-    LABS.hip = { el: labOf('c-hip'), load(d) { o.value = d.o; h.v = d.h; k.v = d.k; a.v = d.a; b.v = d.b; upd(); } };
+    LABS.hip = {
+      el: labOf('c-hip'),
+      load(d) { // {o, h, k, a, b} o {…, a2, b2}; conj: mostrar también la conjugada
+        const a2 = d.a2 ?? d.a * d.a, b2 = d.b2 ?? d.b * d.b, c = Math.sqrt(a2 + b2);
+        o.value = d.o; put(h, d.h); put(k, d.k); put(a, Math.sqrt(a2)); put(b, Math.sqrt(b2));
+        ex = { h: d.h, k: d.k, a2, b2 }; kj.checked = !!d.conj;
+        p.focus(caja(), 4, 1.6); upd();
+      }
+    };
     upd();
   }
 
-  /* ---------- 15. Ecuación general de segundo grado ---------- */
+  /* ---------- Ecuación general de segundo grado ---------- */
   function det3(m) {
     return m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
   }
@@ -455,6 +637,13 @@
         (Math.abs(B) > 1e-9 ? '<div class="hint">Las rectas moradas son los ejes girados: sobre ellos la cónica ya no está “chueca”.</div>' : '');
       p.render();
     }
+    LABS.gen = {
+      el: labOf('c-gen'),
+      load(d) { // {c: [A, B, C, D, E, F], r: alcance de la vista}
+        ids.forEach((q, i) => { $('i-gen-' + q).value = d.c[i]; });
+        p.range = d.r || p.range0; p._resize(); run();
+      }
+    };
     $('b-gen').onclick = run;
     ids.forEach(k => $('i-gen-' + k).addEventListener('change', run));
     $('s-gen-ej').addEventListener('change', (e) => {
@@ -465,7 +654,7 @@
     run();
   }
 
-  /* ---------- 16. Traslación y rotación ---------- */
+  /* ---------- Traslación y rotación ---------- */
   function labTrans() {
     const h = slider('s-trans-h'), k = slider('s-trans-k'), t = slider('s-trans-t', v => v + '°');
     const play = playButton($('b-trans-anim'), ['▶ Ver el movimiento', '⏹ Detener']);
@@ -518,5 +707,6 @@
     upd();
   }
 
-  boot.push(labCirc, labPar, labElip, labHip, labGen, labTrans);
+  Object.assign(GA, { mediatriz, cruce });
+  boot.push(labCirc, labC3, labTan, labElip, labPar, labHip, labGen, labTrans);
 })();

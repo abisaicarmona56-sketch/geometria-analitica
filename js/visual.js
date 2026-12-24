@@ -1,19 +1,24 @@
 /* Visualizaciones guiadas ("Visualízalo"), ruta de aprendizaje y progreso. */
 (function () {
   'use strict';
-  const { $, fmt, tex, rows, slider, rad, deg, ease, playButton, LABS, boot } = GA;
+  const { $, fmt, tex, rows, slider, rad, deg, ease, pick, shuffle, playButton, LABS, LUGARES, EXTRAS, boot } = GA;
   const C = window.PC;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const dist = (P, Q) => Math.hypot(P[0] - Q[0], P[1] - Q[1]);
 
   /* ---------- Ruta de aprendizaje y progreso ---------- */
-  const TOPICS = [
-    ['plano', 'Plano cartesiano'], ['distancia', 'Distancia y punto medio'], ['division', 'División de segmentos'], ['pendiente', 'Pendiente'],
-    ['recta', 'La recta'], ['relaciones', 'Paralelas y perpendiculares'], ['distancia-recta', 'Distancia punto–recta'], ['triangulo', 'Triángulos'],
-    ['lugares', 'Lugares geométricos'], ['conicas', 'Secciones cónicas'], ['circunferencia', 'Circunferencia'], ['parabola', 'Parábola'],
-    ['elipse', 'Elipse'], ['hiperbola', 'Hipérbola'], ['general', 'Ecuación general'], ['transformacion', 'Traslación y rotación'],
-    ['polares', 'Coordenadas polares'], ['parametricas', 'Ecuaciones paramétricas'], ['espacio', 'Espacio 3D'],
+  // [id de la sección, nombre corto]. El avance se guarda por id, así que el orden puede cambiar.
+  const TRACKS = [
+    { name: 'Puntos, ángulos y áreas', cls: 't1', items: [['plano', 'Plano cartesiano'], ['distancia', 'Distancia y punto medio'], ['division', 'División de segmentos'],
+      ['pendiente', 'Pendiente'], ['relaciones', 'Ángulo entre rectas'], ['poligono', 'Área de polígonos']] },
+    { name: 'Dos problemas y la recta', cls: 't4', items: [['analisis', 'De la ecuación a la gráfica'], ['interseccion', 'Intersección de curvas'], ['lugares', 'De la condición a la ecuación'],
+      ['recta', 'La recta'], ['distancia-recta', 'Forma normal y distancia'], ['bisectrices', 'Bisectrices']] },
+    { name: 'Cónicas y examen', cls: 't2', items: [['conicas', 'Secciones cónicas'], ['circunferencia', 'Circunferencia'], ['elipse', 'Elipse'], ['parabola', 'Parábola'], ['hiperbola', 'Hipérbola']],
+      extra: [['examen', 'Ejercicios tipo examen']] },
+    { name: 'Para ir más allá', cls: 't3', items: [['triangulo', 'Puntos notables del triángulo'], ['general', 'Ecuación general'], ['transformacion', 'Traslación y rotación'],
+      ['polares', 'Coordenadas polares'], ['parametricas', 'Ecuaciones paramétricas'], ['espacio', 'Espacio 3D']], extra: [['formulario', 'Formulario'], ['quiz', 'Autoevaluación']] },
   ];
+  const TOPICS = TRACKS.flatMap(t => t.items);
   const KEY = 'ga:aprendidos';
   let memory = [];
   function loadDone() {
@@ -25,18 +30,15 @@
   }
 
   function ruta() {
-    const tracks = [
-      { name: 'Puntos y rectas', cls: 't1', items: TOPICS.slice(0, 8) },
-      { name: 'Cónicas', cls: 't2', items: TOPICS.slice(8, 16) },
-      { name: 'Otros sistemas y repaso', cls: 't3', items: TOPICS.slice(16).concat([['formulario', 'Formulario', 1], ['quiz', 'Autoevaluación', 1]]) },
-    ];
-    $('ruta').innerHTML = tracks.map(t => `<div class="track ${t.cls}"><h3>${t.name}</h3><ol>${t.items.map(([id, name, extra]) => {
-      const n = TOPICS.findIndex(x => x[0] === id) + 1;
-      return `<li><a class="st${extra ? ' extra' : ''}" href="#${id}" data-id="${id}"><span class="dot"><b>${extra ? '★' : String(n).padStart(2, '0')}</b></span><span>${name}</span></a></li>`;
-    }).join('')}</ol></div>`).join('');
+    EXTRAS.forEach(([id, name, track]) => TRACKS[track].extra.push([id, name]));
+    const st = (id, name, mark, cls) => `<li><a class="st${cls}" href="#${id}" data-id="${id}"><span class="dot"><b>${mark}</b></span><span>${name}</span></a></li>`;
+    $('ruta').innerHTML = TRACKS.map(t => `<div class="track ${t.cls}"><h3>${t.name}</h3><ol>` +
+      t.items.map(([id, name]) => st(id, name, String(TOPICS.findIndex(x => x[0] === id) + 1).padStart(2, '0'), '')).join('') +
+      (t.extra || []).map(([id, name]) => st(id, name, '★', ' extra')).join('') + '</ol></div>').join('');
     TOPICS.forEach(([id], i) => {
       const sec = $(id); if (!sec) return;
-      const next = TOPICS[i + 1] || ['formulario', 'Formulario'];
+      // Al terminar las cónicas conviene practicar; al final de todo, el formulario.
+      const next = id === 'hiperbola' ? ['examen', 'Ejercicios tipo examen'] : TOPICS[i + 1] || ['formulario', 'Formulario'];
       const row = document.createElement('div');
       row.className = 'done-row';
       row.innerHTML = `<button type="button" class="done-btn" data-id="${id}" aria-pressed="false">Marcar como aprendido</button><a class="next" href="#${next[0]}">Siguiente: ${next[1]} →</a>`;
@@ -64,7 +66,7 @@
     $('sideTxt').textContent = `${n} de ${TOPICS.length} temas aprendidos`;
   }
 
-  /* ---------- 04. Pendientómetro ---------- */
+  /* ---------- Pendientómetro ---------- */
   function visFan() {
     const t = slider('s-fan-t', v => v + '°');
     const play = playButton($('b-fan'), ['▶ Girar la recta', '⏹ Detener']);
@@ -112,7 +114,7 @@
     upd();
   }
 
-  /* ---------- 06. ¿Por qué m₁·m₂ = −1? ---------- */
+  /* ---------- ¿Por qué m₁·m₂ = −1? ---------- */
   function visPerp() {
     const sa = slider('s-perp-a'), sb = slider('s-perp-b');
     const play = playButton($('b-perp'), ['▶ Girar 90°', '⏹ Detener']);
@@ -128,7 +130,7 @@
         P.segment(a, 0, a, b, C.green + fade, 4);
         P.text('a', a / 2, 0, C.gold, 0, 18, bold, 'center');
         P.text('b', a, b / 2, C.green, 9, 4, bold);
-        P.text('L₁', a, b, C.blue, 8, -8);
+        P.text('ℓ₁', a, b, C.blue, 8, -8, '700 15px Inter, sans-serif');
         if (phi > 0) {
           const R = rot(a, 0, f), Q = rot(a, b, f);
           P.lineThrough(0, 0, Q[0], Q[1], C.red, 2.5);
@@ -138,18 +140,18 @@
           P.text('b', (R[0] + Q[0]) / 2, (R[1] + Q[1]) / 2, C.green, 0, -9, bold, 'center');
           const a0 = Math.atan2(b, a);
           P.arc(0, 0, 40, a0, a0 + f, C.purple, 2);
-          if (phi >= 90) P.text('L₂', Q[0], Q[1], C.red, -26, -8);
+          if (phi >= 90) P.text('ℓ₂', Q[0], Q[1], C.red, -26, -8, '700 15px Inter, sans-serif');
         }
       }
     });
     function out() {
       const a = sa.v, b = sb.v;
-      let html = rows([['Pendiente de L₁', `m_1=\\frac{\\verde{b}}{\\oro{a}}=\\frac{\\verde{${b}}}{\\oro{${a}}}`]]);
+      let html = rows([['Pendiente de ℓ₁', `m_1=\\frac{\\verde{b}}{\\oro{a}}=\\frac{\\verde{${b}}}{\\oro{${a}}}`]]);
       if (phi === 0) html += '<div class="hint">Pulsa ▶ para girar la recta y su triángulo 90° alrededor del origen.</div>';
       else if (phi < 90) html += `<div>Girando… ${Math.round(phi)}°</div>`;
       else {
         html += rows([
-          ['Pendiente de L₂', `m_2=\\frac{\\oro{${a}}}{-\\verde{${b}}}=-\\frac{\\oro{${a}}}{\\verde{${b}}}`],
+          ['Pendiente de ℓ₂', `m_2=\\frac{\\oro{${a}}}{-\\verde{${b}}}=-\\frac{\\oro{${a}}}{\\verde{${b}}}`],
           ['Producto', `m_1\\cdot m_2=\\frac{\\verde{${b}}}{\\oro{${a}}}\\cdot\\left(-\\frac{\\oro{${a}}}{\\verde{${b}}}\\right)=-1`],
         ]) + '<div class="hint">Al girar 90°, el avance <b style="color:#b7791f">a</b> se volvió la subida y la subida <b style="color:#2f7d4f">b</b> se volvió un avance hacia la <b>izquierda</b> (negativo). Por eso una pendiente es la otra “volteada y con signo contrario”.</div>';
       }
@@ -164,7 +166,7 @@
     upd();
   }
 
-  /* ---------- 09. Trazador de lugares geométricos ---------- */
+  /* ---------- Trazador de lugares geométricos ---------- */
   function visLocus() {
     const sel = $('s-locus'), sq = slider('s-locus-q', v => Math.round(v * 100) + '%');
     const play = playButton($('b-locus'), ['▶ Trazar', '⏸ Pausa']);
@@ -192,24 +194,48 @@
         name: 'una parábola', eq: 'x^2=8y',
       },
       elip: {
-        def: 'Puntos cuya <b>suma</b> de distancias a F₁ y F₂ siempre es 10.',
+        def: 'Puntos cuya <b>suma</b> de distancias a F\' y F siempre es 10.',
         pt: q => [5 * Math.cos(2 * Math.PI * q), 3 * Math.sin(2 * Math.PI * q)],
-        fixed(P) { P.point(-4, 0, C.red, 'F₁'); P.point(4, 0, C.red, 'F₂'); },
-        meas(X) { const d1 = dist(X, [-4, 0]), d2 = dist(X, [4, 0]); return { segs: [[[-4, 0], C.green], [[4, 0], C.purple]], txt: `\\verde{d_1}+\\morado{d_2}=${fmt(d1, 2)}+${fmt(d2, 2)}=${fmt(d1 + d2, 2)}` }; },
+        fixed(P) { P.point(-4, 0, C.red, "F'"); P.point(4, 0, C.red, 'F'); },
+        meas(X) { const d1 = dist(X, [-4, 0]), d2 = dist(X, [4, 0]); return { segs: [[[-4, 0], C.green], [[4, 0], C.purple]], txt: `\\verde{F'P}+\\morado{FP}=${fmt(d1, 2)}+${fmt(d2, 2)}=${fmt(d1 + d2, 2)}` }; },
         name: 'una elipse', eq: '\\frac{x^2}{25}+\\frac{y^2}{9}=1',
       },
       hip: {
-        def: 'Puntos cuya <b>diferencia</b> de distancias a F₁ y F₂ siempre es 6.',
+        def: 'Puntos cuya <b>diferencia</b> de distancias a F\' y F siempre es 6.',
         pt: q => {
           const s = -1.7 + 6.8 * (q <= 0.5 ? q : q - 0.5);
           return [(q <= 0.5 ? 3 : -3) * Math.cosh(s), 4 * Math.sinh(s)];
         },
         split: 0.5,
-        fixed(P) { P.point(-5, 0, C.red, 'F₁'); P.point(5, 0, C.red, 'F₂'); },
-        meas(X) { const d1 = dist(X, [-5, 0]), d2 = dist(X, [5, 0]); return { segs: [[[-5, 0], C.green], [[5, 0], C.purple]], txt: `|\\verde{d_1}-\\morado{d_2}|=|${fmt(d1, 2)}-${fmt(d2, 2)}|=${fmt(Math.abs(d1 - d2), 2)}` }; },
+        fixed(P) { P.point(-5, 0, C.red, "F'"); P.point(5, 0, C.red, 'F'); },
+        meas(X) { const d1 = dist(X, [-5, 0]), d2 = dist(X, [5, 0]); return { segs: [[[-5, 0], C.green], [[5, 0], C.purple]], txt: `|\\verde{F'P}-\\morado{FP}|=|${fmt(d1, 2)}-${fmt(d2, 2)}|=${fmt(Math.abs(d1 - d2), 2)}` }; },
         name: 'una hipérbola', eq: '\\frac{x^2}{9}-\\frac{y^2}{16}=1',
       },
+      eje: {
+        def: 'Puntos a la <b>misma distancia</b> del punto A(2, 4) y del eje X.',
+        pt: q => { const x = -6 + 16 * q; return [x, (x * x - 4 * x + 20) / 8]; },
+        fixed(P) { P.segment(-99, 0, 99, 0, C.red, 3); P.point(2, 4, C.green, 'A'); },
+        meas(X) { return { segs: [[[2, 4], C.green], [[X[0], 0], C.green]], txt: `\\verde{PA}=${fmt(dist(X, [2, 4]), 2)}\\quad\\verde{|y|}=${fmt(Math.abs(X[1]), 2)}` }; },
+        name: 'una parábola', eq: 'x^2-4x-8y+20=0',
+      },
+      triple: {
+        def: 'Puntos cuya distancia al eje X es el <b>triple</b> de su distancia al eje Y.',
+        pt: q => { const s = q <= 0.5 ? -3.3 + 13.2 * q : -3.3 + 13.2 * (q - 0.5); return [s, (q <= 0.5 ? 3 : -3) * s]; },
+        split: 0.5,
+        fixed() {},
+        meas(X) { return { segs: [[[X[0], 0], C.green], [[0, X[1]], C.gold]], txt: `\\verde{|y|}=${fmt(Math.abs(X[1]), 2)}=3\\cdot\\oro{|x|}=3(${fmt(Math.abs(X[0]), 2)})` }; },
+        name: 'dos rectas que pasan por el origen', eq: '3x-y=0\\quad\\text{y}\\quad 3x+y=0',
+      },
+      doble: {
+        def: 'Puntos cuya distancia a A(−3, 0) es el <b>doble</b> de su distancia a B(3, 0).',
+        pt: q => [5 + 4 * Math.cos(2 * Math.PI * q), 4 * Math.sin(2 * Math.PI * q)],
+        fixed(P) { P.point(-3, 0, C.green, 'A'); P.point(3, 0, C.purple, 'B'); },
+        meas(X) { const d1 = dist(X, [-3, 0]), d2 = dist(X, [3, 0]); return { segs: [[[-3, 0], C.green], [[3, 0], C.purple]], txt: `\\verde{PA}=${fmt(d1, 2)}=2\\cdot\\morado{PB}=2(${fmt(d2, 2)})` }; },
+        name: 'una circunferencia', eq: 'x^2+y^2-10x+9=0',
+      },
     };
+    Object.assign(L, LUGARES);
+    GA.opciones(sel, Object.entries(LUGARES).map(([id, o]) => ({ id, op: o.op, grupo: o.grupo })));
     const p = new Plot($('c-locus'), {
       range: 10,
       draw(P) {
@@ -245,7 +271,7 @@
     upd();
   }
 
-  /* ---------- 10. Corta el cono ---------- */
+  /* ---------- Corta el cono ---------- */
   function visCone() {
     const sb = slider('s-cone-b', v => v + '°'), sd = slider('s-cone-d', v => v.toFixed(2));
     const AL = rad(30), k = Math.tan(AL), H = 2, cosA = Math.cos(AL);
@@ -358,7 +384,115 @@
     upd();
   }
 
-  /* ---------- 11. Completar el cuadrado ---------- */
+  /* ---------- Partes de cada cónica ---------- */
+  /* cfg: range, base(P) dibuja la curva en gris y partes = [nombre, definición, dibujar(P, conLetras)] */
+  const BOLD = '700 14.5px Inter, sans-serif';
+  const pt = (P, x, y, col, name, L, dx = 9, dy = -9) => { P.point(x, y, col, ''); if (L && name) P.text(name, x, y, col, dx, dy, BOLD); };
+  const seg = (P, a, b, col, w = 4) => P.segment(a[0], a[1], b[0], b[1], col, w);
+  const HOT = C.red;
+  const PARTES = {
+    circ: {
+      range: 6.2, base: P => { P.circle(0, 0, 4, C.ink, 2.2, 'rgba(42,93,159,.05)'); P.point(0, 0, C.ink, ''); },
+      partes: [
+        ['Centro', 'El punto fijo <b>C</b>. Todos los puntos de la circunferencia están a la misma distancia de él.', (P, L) => pt(P, 0, 0, HOT, 'C', L)],
+        ['Radio', 'Segmento que une el centro con cualquier punto P de la circunferencia. Su medida es <b>r</b>.', (P, L) => { seg(P, [0, 0], [2.4, 3.2], HOT); pt(P, 0, 0, HOT, 'C', L, -16, 14); pt(P, 2.4, 3.2, HOT, 'P', L); }],
+        ['Diámetro', 'Cuerda que pasa por el centro. Es la más larga y mide <b>2r</b>.', (P, L) => { seg(P, [-3.2, -2.4], [3.2, 2.4], HOT); pt(P, -3.2, -2.4, HOT, 'A', L, -16, 16); pt(P, 3.2, 2.4, HOT, 'B', L); }],
+        ['Cuerda', 'Segmento que une dos puntos cualesquiera de la circunferencia.', (P, L) => { seg(P, [-3.2, 2.4], [2.4, 3.2], HOT); pt(P, -3.2, 2.4, HOT, 'E', L, -16, -8); pt(P, 2.4, 3.2, HOT, 'F', L); }],
+        ['Secante', 'Recta que corta a la circunferencia en <b>dos</b> puntos.', (P, L) => { P.lineThrough(-4, 0, 0, -4, HOT, 3.5); P.point(-4, 0, HOT, ''); P.point(0, -4, HOT, ''); if (L) P.text('s', -5, 1, HOT, 8, -4, BOLD); }],
+        ['Tangente', 'Recta que toca a la circunferencia en <b>un solo</b> punto. Es perpendicular al radio que llega a ese punto.', (P, L) => { P.lineABC(3, -4, -20, HOT, 3.5); P.segment(0, 0, 2.4, -3.2, C.grey, 2, [5, 4]); P.rightAngle([2.4, -3.2], [-0.6, 0.8], [0.8, 0.6], C.ink); if (L) P.text('t', 5, -1.25, HOT, -4, -12, BOLD); }],
+        ['Punto de tangencia', 'El único punto <b>T</b> que comparten la circunferencia y su tangente.', (P, L) => { P.lineABC(3, -4, -20, C.grey, 2); pt(P, 2.4, -3.2, HOT, 'T', L, 4, 22); P.circle(2.4, -3.2, 0.35, HOT, 2); }],
+      ],
+    },
+    elip: {
+      range: 7, base: P => { P.ellipse(0, 0, 5, 3, C.ink, 2.2, null, 'rgba(42,93,159,.05)'); [[-4, 0], [4, 0]].forEach(F => P.point(F[0], F[1], C.grey, '')); },
+      partes: [
+        ['Centro', 'Punto medio entre los focos: <b>C</b>. La elipse es simétrica respecto a él.', (P, L) => pt(P, 0, 0, HOT, 'C', L)],
+        ['Focos', "Los dos puntos fijos <b>F'</b> y <b>F</b>. La suma de distancias de P a ellos siempre es 2a.", (P, L) => { pt(P, -4, 0, HOT, "F'", L, -8, -12); pt(P, 4, 0, HOT, 'F', L, -4, -12); }],
+        ['Vértices', "Los puntos <b>V'</b> y <b>V</b> donde el eje focal corta a la elipse.", (P, L) => { pt(P, -5, 0, HOT, "V'", L, -24, -8); pt(P, 5, 0, HOT, 'V', L); }],
+        ['Eje focal', 'Recta que pasa por los dos focos.', P => P.lineABC(0, 1, 0, HOT, 3.5)],
+        ['Eje normal', 'Recta que pasa por el centro y es perpendicular al eje focal.', P => P.lineABC(1, 0, 0, HOT, 3.5)],
+        ['Eje mayor', "Segmento <b>V'V</b> que une los vértices. Mide <b>2a</b>.", (P, L) => { seg(P, [-5, 0], [5, 0], HOT); pt(P, -5, 0, HOT, "V'", L, -24, -8); pt(P, 5, 0, HOT, 'V', L); }],
+        ['Eje menor', "Segmento <b>B'B</b> del eje normal que queda dentro de la elipse. Mide <b>2b</b>.", (P, L) => { seg(P, [0, -3], [0, 3], HOT); pt(P, 0, -3, HOT, "B'", L, 8, 18); pt(P, 0, 3, HOT, 'B', L); }],
+        ['Distancia focal', "Segmento <b>F'F</b> que une los focos. Mide <b>2c</b>.", (P, L) => { seg(P, [-4, 0], [4, 0], HOT); pt(P, -4, 0, HOT, "F'", L, -8, -12); pt(P, 4, 0, HOT, 'F', L, -4, -12); }],
+        ['Lado recto', "Cuerda <b>L'L</b> que pasa por un foco y es perpendicular al eje focal. Hay dos y cada una mide <b>2b²/a</b>.", (P, L) => { [-4, 4].forEach(x => seg(P, [x, -1.8], [x, 1.8], HOT)); pt(P, 4, -1.8, HOT, "L'", L, 8, 16); pt(P, 4, 1.8, HOT, 'L', L); }],
+        ['Radios vectores', "Los segmentos <b>F'P</b> y <b>FP</b> que unen los focos con un punto P de la elipse. Suman <b>2a</b>.", (P, L) => { const X = [1.4, 2.88]; seg(P, [-4, 0], X, HOT); seg(P, [4, 0], X, HOT); pt(P, ...X, HOT, 'P', L); }],
+        ['Cuerda focal', 'Cuerda que pasa por un foco.', (P, L) => { seg(P, [-2.942, -2.425], [4.968, 0.338], HOT); pt(P, 4, 0, HOT, 'F', L, 0, 20); }],
+        ['Diámetro', 'Cuerda que pasa por el centro de la elipse.', (P, L) => { const X = [5 * Math.cos(0.9), 3 * Math.sin(0.9)]; seg(P, X, X.map(v => -v), HOT); pt(P, 0, 0, HOT, 'C', L, 8, 16); }],
+      ],
+    },
+    par: {
+      range: 7, base: P => { P.parabola(false, -2, 0, 1.5, C.ink, 2.2); P.lineABC(1, 0, 3.5, C.grey, 1.5, [6, 4]); P.point(-0.5, 0, C.grey, ''); },
+      partes: [
+        ['Vértice', 'Punto medio entre el foco y la directriz: <b>V</b>. Es donde la curva da la vuelta.', (P, L) => pt(P, -2, 0, HOT, 'V', L, -18, -8)],
+        ['Foco', 'El punto fijo <b>F</b>, siempre del lado de adentro de la curva.', (P, L) => pt(P, -0.5, 0, HOT, 'F', L)],
+        ['Directriz', 'La recta fija <b>D</b>. Cada punto de la parábola está a la misma distancia de ella que del foco.', (P, L) => { P.lineABC(1, 0, 3.5, HOT, 3.5); if (L) P.text('D', -3.5, 5.5, HOT, -20, 0, BOLD); }],
+        ['Eje focal', 'Recta que pasa por el foco y es perpendicular a la directriz. La parábola es simétrica respecto a ella.', P => P.lineABC(0, 1, 0, HOT, 3.5)],
+        ['Distancia focal', 'Lo que mide de V a F: es <b>|p|</b>. De V a la directriz hay la misma distancia.', (P, L) => { seg(P, [-2, 0], [-0.5, 0], HOT, 5); pt(P, -2, 0, HOT, 'V', L, -18, -8); pt(P, -0.5, 0, HOT, 'F', L); }],
+        ['Lado recto', "Cuerda <b>L'L</b> que pasa por el foco y es perpendicular al eje focal. Mide <b>|4p|</b>: dice qué tan abierta es la parábola.", (P, L) => { seg(P, [-0.5, -3], [-0.5, 3], HOT); pt(P, -0.5, -3, HOT, "L'", L, 6, 18); pt(P, -0.5, 3, HOT, 'L', L, -14, -10); }],
+        ['Radio vector', 'Segmento <b>FP</b> que une el foco con un punto P de la parábola. Mide lo mismo que de P a la directriz.', (P, L) => { const X = [1.375, 4.5]; seg(P, [-0.5, 0], X, HOT); P.segment(X[0], X[1], -3.5, X[1], C.green, 2.5, [6, 4]); pt(P, ...X, HOT, 'P', L); pt(P, -0.5, 0, HOT, 'F', L, 8, 16); }],
+        ['Cuerda', 'Segmento que une dos puntos cualesquiera de la parábola.', P => { seg(P, [-2 + 1 / 6, 1], [2.17, 5], HOT); P.point(-2 + 1 / 6, 1, HOT, ''); P.point(2.17, 5, HOT, ''); }],
+        ['Cuerda focal', 'Cuerda que pasa por el foco.', (P, L) => { seg(P, [-1.33, 2], [1.375, -4.5], HOT); P.point(-1.33, 2, HOT, ''); P.point(1.375, -4.5, HOT, ''); pt(P, -0.5, 0, HOT, 'F', L, 8, -6); }],
+      ],
+    },
+    hip: {
+      range: 7.5, base: P => { P.hyperbola(0, 0, 3, 2, true, C.ink, 2.2); [-1, 1].forEach(g => P.point(g * Math.sqrt(13), 0, C.grey, '')); },
+      partes: [
+        ['Centro', 'Punto medio entre los focos: <b>C</b>.', (P, L) => pt(P, 0, 0, HOT, 'C', L)],
+        ['Focos', "Los dos puntos fijos <b>F'</b> y <b>F</b>. La diferencia de distancias de P a ellos siempre es 2a.", (P, L) => { pt(P, -Math.sqrt(13), 0, HOT, "F'", L, -20, -10); pt(P, Math.sqrt(13), 0, HOT, 'F', L); }],
+        ['Vértices', "Los puntos <b>V'</b> y <b>V</b> donde el eje focal corta a la hipérbola.", (P, L) => { pt(P, -3, 0, HOT, "V'", L, 6, -10); pt(P, 3, 0, HOT, 'V', L, -18, -10); }],
+        ['Eje focal', 'Recta que pasa por los dos focos.', P => P.lineABC(0, 1, 0, HOT, 3.5)],
+        ['Eje normal', 'Recta que pasa por el centro y es perpendicular al eje focal. No toca a la hipérbola.', P => P.lineABC(1, 0, 0, HOT, 3.5)],
+        ['Eje transverso', "Segmento <b>V'V</b> que une los vértices; también se llama eje real. Mide <b>2a</b>.", (P, L) => { seg(P, [-3, 0], [3, 0], HOT); pt(P, -3, 0, HOT, "V'", L, 6, -10); pt(P, 3, 0, HOT, 'V', L, -18, -10); }],
+        ['Eje conjugado', "Segmento <b>B'B</b> del eje normal, con centro en C; también se llama eje imaginario. Mide <b>2b</b>.", (P, L) => { P.polygon([[-3, -2], [3, -2], [3, 2], [-3, 2]], C.grey, null, 1.3, [4, 4]); seg(P, [0, -2], [0, 2], HOT); pt(P, 0, -2, HOT, "B'", L, 8, 18); pt(P, 0, 2, HOT, 'B', L); }],
+        ['Distancia focal', "Segmento <b>F'F</b> que une los focos. Mide <b>2c</b>.", (P, L) => { const c = Math.sqrt(13); seg(P, [-c, 0], [c, 0], HOT); pt(P, -c, 0, HOT, "F'", L, -20, -10); pt(P, c, 0, HOT, 'F', L); }],
+        ['Asíntotas', 'Las dos rectas a las que la hipérbola se acerca cada vez más sin tocarlas. Se cruzan en el centro.', P => [1, -1].forEach(g => P.fn(x => g * 2 * x / 3, HOT, 3.5))],
+        ['Rectángulo fundamental', 'Rectángulo de lados <b>2a</b> y <b>2b</b> con centro en C. Sus diagonales son las asíntotas: por eso ayuda a trazar la curva.', P => { P.polygon([[-3, -2], [3, -2], [3, 2], [-3, 2]], HOT, HOT + '14', 3.5); [1, -1].forEach(g => P.fn(x => g * 2 * x / 3, C.grey, 1.5, [5, 5])); }],
+        ['Lado recto', "Cuerda <b>L'L</b> que pasa por un foco y es perpendicular al eje focal. Hay dos y cada una mide <b>2b²/a</b>.", (P, L) => { const c = Math.sqrt(13), l = 4 / 3; [-c, c].forEach(x => seg(P, [x, -l], [x, l], HOT)); pt(P, c, -l, HOT, "L'", L, 8, 16); pt(P, c, l, HOT, 'L', L, -16, -8); }],
+        ['Radios vectores', "Los segmentos <b>F'P</b> y <b>FP</b> que unen los focos con un punto P de la curva. Su diferencia es <b>2a</b>.", (P, L) => { const c = Math.sqrt(13), X = [3 * Math.cosh(1.1), 2 * Math.sinh(1.1)]; seg(P, [-c, 0], X, HOT); seg(P, [c, 0], X, HOT); pt(P, ...X, HOT, 'P', L); }],
+      ],
+    },
+  };
+  function visPartes() {
+    Object.entries(PARTES).forEach(([key, cfg]) => {
+      const box = $('p-partes-' + key); if (!box) return;
+      const N = cfg.partes.length;
+      let i = 0, game = null; // game: {i, ops, hecho, bien, total}
+      const p = new Plot($('c-partes-' + key), {
+        range: cfg.range, zoom: false, numbers: false,
+        draw(P) { cfg.base(P); cfg.partes[i][2](P, !game || game.hecho !== null); }
+      });
+      function pinta() {
+        if (!game) {
+          box.innerHTML = `<p>Toca cada nombre para verlo pintado de rojo en la figura.</p>
+            <div class="partes">${cfg.partes.map((q, j) => `<button type="button" data-j="${j}" aria-pressed="${j === i}" class="${j === i ? 'on' : ''}">${q[0]}</button>`).join('')}</div>
+            <div class="out"><b>${cfg.partes[i][0]}</b><div>${cfg.partes[i][1]}</div></div>
+            <div class="row"><button type="button" class="reto-btn">🎯 Reto: ¿qué parte es?</button></div>`;
+          box.querySelectorAll('[data-j]').forEach(b => { b.onclick = () => { i = +b.dataset.j; pinta(); box.querySelector(`[data-j="${i}"]`).focus({ preventScroll: true }); }; });
+          box.querySelector('.reto-btn').onclick = () => { game = { bien: 0, total: 0, hecho: null }; nueva(); };
+        } else {
+          const h = game.hecho;
+          box.innerHTML = `<div class="reto-card${h !== null && h === i ? ' ok' : ''}">
+              <div class="reto-q">¿Cómo se llama lo que está pintado de rojo?</div>
+              <div class="partes">${game.ops.map(j => `<button type="button" data-j="${j}" class="${h === null ? '' : j === i ? 'bien' : j === h ? 'mal' : ''}"${h === null ? '' : ' disabled'}>${cfg.partes[j][0]}</button>`).join('')}</div>
+              ${h === null ? '' : `<div>${h === i ? '✅ ¡Correcto!' : `❌ Es: <b>${cfg.partes[i][0]}</b>.`} ${cfg.partes[i][1]}</div>`}
+              <div class="reto-row"><span class="reto-streak">Aciertos: ${game.bien} de ${game.total}</span><span><button type="button" class="sig"${h === null ? ' disabled' : ''}>Siguiente</button> <button type="button" class="ghost sal">Salir</button></span></div></div>`;
+          box.querySelectorAll('[data-j]').forEach(b => { b.onclick = () => { game.hecho = +b.dataset.j; game.total++; if (game.hecho === i) game.bien++; pinta(); box.querySelector('.sig').focus({ preventScroll: true }); }; });
+          box.querySelector('.sig').onclick = nueva;
+          box.querySelector('.sal').onclick = () => { game = null; pinta(); };
+        }
+        p.render();
+      }
+      function nueva() {
+        let j; do { j = pick(cfg.partes.map((_, q) => q)); } while (j === i);
+        i = j; game.hecho = null;
+        game.ops = shuffle([i, ...shuffle(cfg.partes.map((_, q) => q).filter(q => q !== i)).slice(0, 3)]);
+        pinta();
+      }
+      pinta();
+    });
+  }
+
+  /* ---------- Completar el cuadrado ---------- */
   function visCuad() {
     const sb = slider('s-cuad-b'), sp = slider('s-cuad-p', v => `${Math.min(5, Math.max(0, Math.ceil(v - 1e-9)) + 1)} de 5`);
     const play = playButton($('b-cuad'), ['▶ Reproducir', '⏸ Pausa']);
@@ -420,7 +554,7 @@
     draw();
   }
 
-  /* ---------- 12. Parábola con dobleces de papel ---------- */
+  /* ---------- Parábola con dobleces de papel ---------- */
   function visFold() {
     const N = 41, F = [0, 2];
     const vdc = (i) => { let r = 0, f = 0.5; while (i) { if (i & 1) r += f; i >>= 1; f /= 2; } return r; };
@@ -477,5 +611,5 @@
     }));
   }
 
-  boot.push(ruta, visFan, visPerp, visLocus, visCone, visCuad, visFold, ejemplos);
+  boot.push(ruta, visFan, visPerp, visLocus, visCone, visPartes, visCuad, visFold, ejemplos);
 })();

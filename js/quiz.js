@@ -31,6 +31,27 @@
       return { q: `Asíntotas de $\\frac{x^2}{${a * a}}-\\frac{y^2}{${b * b}}=1$:`, ok: `y=\\pm${nice(b / a)}x`, bad: [`y=\\pm${nice(a / b)}x`, `y=\\pm${nice((b * b) / (a * a))}x`, `y=\\pm${a * b}x`], why: '$y=\\pm\\frac ba x$', dedupe: true }; },
     () => { const x = rnd(-6, 6), y = rnd(-6, 6), m = rndNZ(-4, 4), b = y - m * x;
       return { q: `Ecuación de la recta con pendiente $${m}$ que pasa por $(${x},${y})$:`, ok: `y=${poly([[m, 'x'], [b, '']])}`, bad: [`y=${poly([[m, 'x'], [-b, '']])}`, `y=${poly([[-m, 'x'], [b, '']])}`, `y=${poly([[m, 'x'], [y + m * x, '']])}`], why: `$y-(${y})=${m}(x-(${x}))$`, dedupe: true }; },
+    // Ángulos y áreas
+    () => { const [m1, m2, al] = pick([['\\tfrac12', '3', 45], ['3', '\\tfrac12', 135], ['\\tfrac13', '2', 45], ['2', '\\tfrac13', 135], ['-\\tfrac12', '\\tfrac13', 45], ['2', '-3', 45], ['-3', '2', 135], ['-2', '-\\tfrac13', 45], ['-\\tfrac13', '-2', 135], ['\\tfrac23', '-\\tfrac32', 90]]);
+      return { q: `$\\ell_1$ tiene pendiente $${m1}$ y $\\ell_2$ tiene pendiente $${m2}$. ¿Cuánto mide el ángulo de $\\ell_1$ a $\\ell_2$?`, ok: `${al}^\\circ`, bad: [45, 90, 135, 60].filter(v => v !== al).map(v => `${v}^\\circ`), why: al === 90 ? '$m_1m_2=-1$: son perpendiculares.' : `$\\tan\\alpha=\\frac{m_2-m_1}{1+m_2m_1}=${al === 45 ? 1 : -1}$, así que $\\alpha=${al}^\\circ$.` }; },
+    () => { let a, b, c, d, D; do { a = rnd(1, 7); b = rnd(-3, 4); c = rnd(-4, 4); d = rnd(1, 7); D = a * d - b * c; } while (D <= 0 || !b || !c);
+      return { q: `Área del triángulo de vértices $(0,0)$, $(${a},${b})$ y $(${c},${d})$:`, ok: `${nice(D / 2)}\\ u^2`, bad: [`${D}\\ u^2`, `${nice(Math.abs(a * d + b * c) / 2)}\\ u^2`, `${nice(D / 2 + 2)}\\ u^2`], why: `$\\frac12\\left[(${a})(${d})-(${c})(${b})\\right]=\\frac12(${D})$`, dedupe: true }; },
+    // Los dos problemas
+    () => { const k = rnd(2, 9), S = ['\\text{solo al eje X}', '\\text{solo al eje Y}', '\\text{solo al origen}', '\\text{a ninguno}'];
+      const [e, j, why] = pick([[`x^2-y-${k}=0`, 1, 'Solo $x$ está al cuadrado: al cambiar $x$ por $-x$ queda igual.'], [`y^2-${k}x=0`, 0, 'Solo $y$ está al cuadrado: al cambiar $y$ por $-y$ queda igual.'], [`xy=${k}`, 2, 'Queda igual solo cuando cambias los dos signos: $(-x)(-y)=xy$.'], [`y=x^3-${k}x`, 2, 'Al cambiar los dos signos y multiplicar por $-1$ sale la misma ecuación.'], [`xy-x-${k}=0`, 3, 'Con cualquiera de los tres cambios sale una ecuación distinta.']]);
+      return { q: `¿Respecto a qué es simétrica la gráfica de $${e}$?`, ok: S[j], bad: S.filter((_, i) => i !== j), why }; },
+    () => { const a = rndNZ(-6, 6), b = rnd(2, 5); let n; do n = rndNZ(-6, 6); while (n === -a * b);
+      return { q: `Asíntota vertical de $y=\\frac{${poly([[b, 'x'], [n, '']])}}{${poly([[1, 'x'], [-a, '']])}}$:`, ok: `x=${a}`, bad: [`x=${-a}`, `y=${b}`, `y=${a}`], why: `El denominador vale 0 cuando $x=${a}$. (La horizontal es $y=${b}$.)`, dedupe: true }; },
+    () => { const a = rndNZ(-6, 6), b = rndNZ(-6, 6), g = GA.gcd(a, b), s = b < 0 ? -1 : 1, A = s * b / g, B = s * a / g, K = -s * a * b / g;
+      return { q: `¿En qué punto corta al eje X la recta $${poly([[A, 'x'], [B, 'y'], [K, '']])}=0$?`, ok: `(${a},0)`, bad: [`(0,${b})`, `(${-a},0)`, `(0,${a})`], why: `En el eje X se cumple $y=0$: $${poly([[A, 'x'], [K, '']])}=0$, así que $x=${a}$.`, dedupe: true }; },
+    // Forma normal
+    () => { const [A, B, n] = pick([[3, 4, 5], [4, -3, 5], [5, 12, 13], [6, 8, 10], [12, -5, 13]]), p = rnd(2, 4), s = pick([1, -1]);
+      return { q: `En la forma normal de $${poly([[A, 'x'], [B, 'y'], [-s * p * n, '']])}=0$, ¿cuánto vale $p$?`, ok: `${p}`, bad: [`${p * n}`, `${n}`, `${-p}`], why: `$p$ es la distancia del origen a la recta: $\\frac{${p * n}}{\\sqrt{${A * A}+${B * B}}}=${p}$. Nunca es negativa.`, dedupe: true }; },
+    // Cónicas
+    () => { const a = rnd(2, 6), b = rnd(2, 6), x = (d) => `\\frac{x^2}{${d}}`, y = (d) => `\\frac{y^2}{${d}}`;
+      return { q: `Hipérbola conjugada de $${x(a * a)}-${y(b * b)}=1$:`, ok: `${y(b * b)}-${x(a * a)}=1`, bad: [`${y(a * a)}-${x(b * b)}=1`, `${x(b * b)}-${y(a * a)}=1`, `${x(a * a)}+${y(b * b)}=1`], why: 'Se cambian los signos y cada denominador se queda con su letra.', dedupe: true }; },
+    () => { const [a, b, el] = pick([[5, 4, 1], [5, 3, 1], [4, 2, 1], [6, 3, 1], [3, 2, 1], [4, 3, 0], [3, 4, 0], [2, 3, 0], [6, 4, 0]]);
+      return { q: `Longitud del lado recto de la ${el ? 'elipse' : 'hipérbola'} $\\frac{x^2}{${a * a}}${el ? '+' : '-'}\\frac{y^2}{${b * b}}=1$:`, ok: frac(2 * b * b, a), bad: [frac(2 * a * a, b), frac(b * b, a), frac(2 * b, a)], why: `$LR=\\frac{2b^2}{a}=\\frac{2(${b * b})}{${a}}=${frac(2 * b * b, a)}$`, dedupe: true }; },
   ];
 
   /* ---------- Preguntas visuales ---------- */
@@ -55,7 +76,7 @@
     function recta() {
       const m = pick([1, 2, 3, -1, -2, -3, 0.5, -0.5]), b = pick([-4, -3, -2, -1, 1, 2, 3, 4]);
       const mk = (mm, bb) => ({ tex: `y=${poly([[mm, 'x'], [bb, '']])}`, draw: P => { P.fn(x => mm * x + bb, C.blue, 3); P.point(0, bb, C.green, ''); } });
-      return { ok: mk(m, b), bad: [mk(-m, b), mk(m, -b), mk(-m, -b)], why: `Mira dónde corta al eje y (ahí está $b=${b}$) y si la recta sube o baja (el signo de $m$).` };
+      return { ok: mk(m, b), bad: [mk(-m, b), mk(m, -b), mk(-m, -b)], why: `Mira dónde corta al eje Y (ahí está $b=${b}$) y si la recta sube o baja (el signo de $m$).` };
     },
     function circunferencia() {
       let h, k; do { h = rnd(-3, 3); k = rnd(-3, 3); } while (!h || !k || Math.abs(h) === Math.abs(k));
