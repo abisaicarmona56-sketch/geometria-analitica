@@ -24,23 +24,59 @@
       this.canvas = canvas;
       this.ctx = canvas.getContext('2d');
       this.range = opts.range || 10; // semiancho de la vista
+      this.range0 = this.range;
       this.cx = opts.cx || 0;
       this.cy = opts.cy || 0;
+      this.numbers = opts.numbers !== false;
+      this.ticks = opts.ticks || 10; // cantidad aproximada de marcas en el eje
       this.points = [];   // puntos arrastrables
       this.draw = opts.draw || (() => {});
       this.onChange = opts.onChange || (() => {});
       this.onClick = opts.onClick || null;
       this.dragging = null;
+      this.dashOffset = 0;
       this.snap = opts.snap !== undefined ? opts.snap : 0.5;
+      if (opts.zoom !== false) this._zoomButtons();
       this._resize();
       this._bind();
-      new ResizeObserver(() => { this._resize(); this.render(); }).observe(canvas);
+      this._ro = new ResizeObserver(() => { this._resize(); this.render(); });
+      this._ro.observe(canvas);
+    }
+
+    _zoomButtons() {
+      const wrap = document.createElement('div');
+      wrap.className = 'plot-wrap';
+      this.canvas.parentNode.insertBefore(wrap, this.canvas);
+      wrap.appendChild(this.canvas);
+      const bar = document.createElement('div');
+      bar.className = 'zoom';
+      const mk = (txt, label, fn) => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.textContent = txt; b.title = label; b.setAttribute('aria-label', label);
+        b.addEventListener('click', fn);
+        bar.appendChild(b);
+      };
+      mk('+', 'Acercar', () => this.zoomBy(1 / 1.25));
+      mk('−', 'Alejar', () => this.zoomBy(1.25));
+      mk('⟲', 'Vista original', () => { this.range = this.range0; this._resize(); this.render(); });
+      wrap.appendChild(bar);
+    }
+
+    // Aleja la vista lo necesario para que se vean todos los puntos dados.
+    fit(...pts) {
+      const need = Math.max(...pts.map(([x, y]) => Math.max(Math.abs(x - this.cx), Math.abs(y - this.cy)))) * 1.2;
+      if (need > this.range) { this.range = Math.ceil(need); this._resize(); }
+    }
+
+    zoomBy(f) {
+      this.range = Math.min(200, Math.max(1, this.range * f));
+      this._resize(); this.render();
     }
 
     _resize() {
       const r = this.canvas.getBoundingClientRect();
       const dpr = window.devicePixelRatio || 1;
-      const w = Math.max(200, r.width || 400), h = Math.max(200, r.height || 400);
+      const w = Math.max(120, r.width || 400), h = Math.max(120, r.height || 400);
       this.canvas.width = Math.round(w * dpr);
       this.canvas.height = Math.round(h * dpr);
       this.w = w; this.h = h;
@@ -68,21 +104,32 @@
       return { px: e.clientX - r.left, py: e.clientY - r.top };
     }
 
+    _nearest(px, py, radius) {
+      let best = null, bd = radius;
+      for (const p of this.points) {
+        const d = Math.hypot(this.X(p.x) - px, this.Y(p.y) - py);
+        if (d < bd) { bd = d; best = p; }
+      }
+      return best;
+    }
+
     _bind() {
       const c = this.canvas;
+      let down = null;
+      // En pantallas táctiles: solo se bloquea el desplazamiento si el dedo empieza sobre un punto.
+      c.addEventListener('touchstart', (e) => {
+        const t = e.touches[0], r = c.getBoundingClientRect();
+        if (this._nearest(t.clientX - r.left, t.clientY - r.top, 26)) e.preventDefault();
+      }, { passive: false });
       c.addEventListener('pointerdown', (e) => {
         const { px, py } = this._evtPos(e);
-        let best = null, bd = 14;
-        for (const p of this.points) {
-          const d = Math.hypot(this.X(p.x) - px, this.Y(p.y) - py);
-          if (d < bd) { bd = d; best = p; }
-        }
+        const best = this._nearest(px, py, e.pointerType === 'touch' ? 26 : 14);
         if (best) {
           this.dragging = best;
-          c.setPointerCapture(e.pointerId);
+          try { c.setPointerCapture(e.pointerId); } catch (err) { /* */ }
           e.preventDefault();
-        } else if (this.onClick) {
-          this.onClick(this.invX(px), this.invY(py));
+        } else {
+          down = { px, py };
         }
       });
       c.addEventListener('pointermove', (e) => {
@@ -91,21 +138,25 @@
           let x = this.invX(px), y = this.invY(py);
           if (this.snap) { x = Math.round(x / this.snap) * this.snap; y = Math.round(y / this.snap) * this.snap; }
           this.dragging.x = +x.toFixed(4); this.dragging.y = +y.toFixed(4);
-          this.onChange();
+          this.onChange(this.dragging);
           this.render();
-        } else {
-          const near = this.points.some(p => Math.hypot(this.X(p.x) - px, this.Y(p.y) - py) < 14);
-          c.style.cursor = near ? 'grab' : 'crosshair';
+        } else if (e.pointerType === 'mouse') {
+          c.style.cursor = this._nearest(px, py, 14) ? 'grab' : (this.onClick ? 'crosshair' : 'default');
         }
       });
-      const end = () => { this.dragging = null; };
-      c.addEventListener('pointerup', end);
-      c.addEventListener('pointercancel', end);
+      c.addEventListener('pointerup', (e) => {
+        if (!this.dragging && down && this.onClick) {
+          const { px, py } = this._evtPos(e);
+          if (Math.hypot(px - down.px, py - down.py) < 8) this.onClick(this.invX(px), this.invY(py));
+        }
+        this.dragging = null; down = null;
+      });
+      c.addEventListener('pointercancel', () => { this.dragging = null; down = null; });
+      // Zoom con Ctrl + rueda (o gesto de pellizco en el panel táctil); la rueda sola desplaza la página.
       c.addEventListener('wheel', (e) => {
+        if (!(e.ctrlKey || e.metaKey)) return;
         e.preventDefault();
-        const f = e.deltaY > 0 ? 1.1 : 1 / 1.1;
-        this.range = Math.min(200, Math.max(1, this.range * f));
-        this._resize(); this.render();
+        this.zoomBy(e.deltaY > 0 ? 1.1 : 1 / 1.1);
       }, { passive: false });
     }
 
@@ -119,9 +170,10 @@
 
     _grid() {
       const ctx = this.ctx;
-      const step = niceStep(this.xmax - this.xmin, 10);
+      const step = niceStep(this.xmax - this.xmin, this.ticks);
       const minor = step / 5;
       ctx.lineWidth = 1;
+      ctx.setLineDash([]);
       // menores
       ctx.strokeStyle = '#f1ede3';
       ctx.beginPath();
@@ -142,12 +194,11 @@
       ctx.moveTo(0, oy); ctx.lineTo(this.w, oy);
       ctx.moveTo(ox, 0); ctx.lineTo(ox, this.h);
       ctx.stroke();
-      // flechas y etiquetas de ejes
       ctx.fillStyle = '#1f2430';
       ctx.font = 'italic 13px Georgia, serif';
       ctx.fillText('x', this.w - 12, oy - 6);
       ctx.fillText('y', ox + 6, 12);
-      // números
+      if (!this.numbers) return;
       ctx.font = '10.5px ui-monospace, Menlo, monospace';
       ctx.fillStyle = '#6b7080';
       ctx.textAlign = 'center';
@@ -170,6 +221,7 @@
       ctx.strokeStyle = color || COLORS.blue;
       ctx.lineWidth = width || 2;
       ctx.setLineDash(dash || []);
+      ctx.lineDashOffset = dash ? this.dashOffset : 0;
     }
 
     segment(x1, y1, x2, y2, color, width, dash) {
@@ -179,11 +231,30 @@
       ctx.setLineDash([]);
     }
 
+    /* Flecha de (x1,y1) a (x2,y2) */
+    arrow(x1, y1, x2, y2, color, width = 2.5, head = 10) {
+      const ctx = this.ctx;
+      const X1 = this.X(x1), Y1 = this.Y(y1), X2 = this.X(x2), Y2 = this.Y(y2);
+      const len = Math.hypot(X2 - X1, Y2 - Y1);
+      if (len < 1) return;
+      const ux = (X2 - X1) / len, uy = (Y2 - Y1) / len;
+      const hh = Math.min(head, len * 0.6);
+      this._style(color, width);
+      ctx.beginPath(); ctx.moveTo(X1, Y1); ctx.lineTo(X2 - ux * hh * 0.7, Y2 - uy * hh * 0.7); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(X2, Y2);
+      ctx.lineTo(X2 - ux * hh - uy * hh * 0.5, Y2 - uy * hh + ux * hh * 0.5);
+      ctx.lineTo(X2 - ux * hh + uy * hh * 0.5, Y2 - uy * hh - ux * hh * 0.5);
+      ctx.closePath();
+      ctx.fillStyle = color; ctx.fill();
+    }
+
     /* Recta Ax + By + C = 0 */
     lineABC(A, B, C, color, width, dash) {
       const big = (this.range + Math.abs(this.cx) + Math.abs(this.cy)) * 4;
       if (Math.abs(B) > 1e-12) {
         const f = (x) => (-A * x - C) / B;
+        if (Math.abs(A / B) > 1e3) { const x = -C / A; this.segment(x, -big, x, big, color, width, dash); return; }
         this.segment(-big, f(-big), big, f(big), color, width, dash);
       } else if (Math.abs(A) > 1e-12) {
         const x = -C / A;
@@ -217,11 +288,25 @@
       this._style(color, width, dash);
       ctx.beginPath();
       let pen = false;
+      const lim = (this.range + Math.abs(this.cx) + Math.abs(this.cy)) * 20;
       for (let i = 0; i <= n; i++) {
         const t = t0 + (t1 - t0) * i / n;
         const x = fx(t), y = fy(t);
-        if (!isFinite(x) || !isFinite(y) || Math.abs(x) > 1e6 || Math.abs(y) > 1e6) { pen = false; continue; }
+        if (!isFinite(x) || !isFinite(y) || Math.abs(x) > lim || Math.abs(y) > lim) { pen = false; continue; }
         if (pen) ctx.lineTo(this.X(x), this.Y(y)); else { ctx.moveTo(this.X(x), this.Y(y)); pen = true; }
+      }
+      ctx.stroke(); ctx.setLineDash([]);
+    }
+
+    /* Polilínea a partir de una lista de puntos [x, y] (null corta el trazo) */
+    path(pts, color, width, dash) {
+      const ctx = this.ctx;
+      this._style(color, width, dash);
+      ctx.beginPath();
+      let pen = false;
+      for (const p of pts) {
+        if (!p) { pen = false; continue; }
+        if (pen) ctx.lineTo(this.X(p[0]), this.Y(p[1])); else { ctx.moveTo(this.X(p[0]), this.Y(p[1])); pen = true; }
       }
       ctx.stroke(); ctx.setLineDash([]);
     }
@@ -239,20 +324,21 @@
       ctx.stroke(); ctx.setLineDash([]);
     }
 
-    polygon(pts, color, fill, width) {
+    polygon(pts, color, fill, width, dash) {
       const ctx = this.ctx;
-      this._style(color, width || 2);
+      this._style(color, width || 2, dash);
       ctx.beginPath();
       pts.forEach(([x, y], i) => i ? ctx.lineTo(this.X(x), this.Y(y)) : ctx.moveTo(this.X(x), this.Y(y)));
       ctx.closePath();
       if (fill) { ctx.fillStyle = fill; ctx.fill(); }
-      ctx.stroke();
+      if (color) ctx.stroke();
+      ctx.setLineDash([]);
     }
 
     /* Curva implícita F(x,y)=0 con marching squares */
-    implicit(F, color, width, res = 3) {
+    implicit(F, color, width, res = 3, dash) {
       const ctx = this.ctx;
-      this._style(color, width);
+      this._style(color, width, dash);
       const nx = Math.ceil(this.w / res), ny = Math.ceil(this.h / res);
       const vals = new Float64Array((nx + 1) * (ny + 1));
       for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
@@ -273,7 +359,7 @@
         if (pts.length >= 2) { ctx.moveTo(pts[0][0], pts[0][1]); ctx.lineTo(pts[1][0], pts[1][1]); }
         if (pts.length === 4) { ctx.moveTo(pts[2][0], pts[2][1]); ctx.lineTo(pts[3][0], pts[3][1]); }
       }
-      ctx.stroke();
+      ctx.stroke(); ctx.setLineDash([]);
     }
 
     point(x, y, color = COLORS.red, label, big) {
@@ -281,17 +367,21 @@
       ctx.beginPath();
       ctx.arc(this.X(x), this.Y(y), big ? 6 : 4, 0, Math.PI * 2);
       ctx.fillStyle = color; ctx.fill();
-      ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
+      ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.setLineDash([]); ctx.stroke();
+      if (big) { ctx.beginPath(); ctx.arc(this.X(x), this.Y(y), 11, 0, Math.PI * 2); ctx.lineWidth = 1; ctx.strokeStyle = color + '55'; ctx.stroke(); }
       if (label) this.text(label, x, y, color, 9, -9);
     }
 
-    text(s, x, y, color = COLORS.ink, dx = 6, dy = -6, font) {
+    text(s, x, y, color = COLORS.ink, dx = 6, dy = -6, font, align) {
       const ctx = this.ctx;
       ctx.font = font || '600 13px Inter, system-ui, sans-serif';
+      ctx.textAlign = align || 'left';
       ctx.fillStyle = color;
-      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,.85)';
+      ctx.setLineDash([]);
+      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,.88)';
       ctx.strokeText(s, this.X(x) + dx, this.Y(y) + dy);
       ctx.fillText(s, this.X(x) + dx, this.Y(y) + dy);
+      ctx.textAlign = 'left';
     }
 
     arc(x, y, r, a0, a1, color, width) {
@@ -303,6 +393,134 @@
     }
   }
 
+  /* Vista 3D sencilla (proyección ortogonal) para canvas 2D. */
+  class View3D {
+    constructor(canvas, opts = {}) {
+      this.canvas = canvas;
+      this.ctx = canvas.getContext('2d');
+      this.yaw = opts.yaw ?? -2.0;
+      this.pitch = opts.pitch ?? 0.38;
+      this.zoom = opts.zoom || 1;
+      this.draw = opts.draw || (() => {});
+      this.onRotate = opts.onRotate || null;
+      this._resize();
+      let drag = null;
+      canvas.addEventListener('pointerdown', (e) => {
+        drag = { x: e.clientX, y: e.clientY, yaw: this.yaw, pitch: this.pitch };
+        try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* */ }
+      });
+      canvas.addEventListener('pointermove', (e) => {
+        if (!drag) return;
+        this.yaw = drag.yaw - (e.clientX - drag.x) * 0.01;
+        if (e.pointerType === 'mouse') this.pitch = Math.max(-1.2, Math.min(1.4, drag.pitch + (e.clientY - drag.y) * 0.01));
+        this.render();
+        if (this.onRotate) this.onRotate();
+      });
+      const end = () => { drag = null; };
+      canvas.addEventListener('pointerup', end);
+      canvas.addEventListener('pointercancel', end);
+      this._ro = new ResizeObserver(() => { this._resize(); this.render(); });
+      this._ro.observe(canvas);
+    }
+
+    _resize() {
+      const r = this.canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      const w = Math.max(160, r.width || 400), h = Math.max(160, r.height || 400);
+      this.canvas.width = Math.round(w * dpr); this.canvas.height = Math.round(h * dpr);
+      this.w = w; this.h = h;
+      this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      this.scale = Math.min(w, h) / 2 * 0.8 * this.zoom;
+    }
+
+    /* Vector unitario hacia el fondo (lejos del observador) */
+    get back() {
+      const cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
+      return [Math.sin(this.yaw) * cp, Math.cos(this.yaw) * cp, -sp];
+    }
+
+    project(p) {
+      const [x, y, z] = p;
+      const cy = Math.cos(this.yaw), sy = Math.sin(this.yaw), cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
+      const x1 = x * cy - y * sy, y1 = x * sy + y * cy;
+      return [this.w / 2 + x1 * this.scale, this.h / 2 - (z * cp + y1 * sp) * this.scale, y1 * cp - z * sp];
+    }
+
+    line(a, b, color, width = 1.5, dash) {
+      const ctx = this.ctx, A = this.project(a), B = this.project(b);
+      ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash(dash || []);
+      ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    arrow(a, b, color, width = 2) {
+      const ctx = this.ctx, A = this.project(a), B = this.project(b);
+      const len = Math.hypot(B[0] - A[0], B[1] - A[1]); if (len < 2) return;
+      const ux = (B[0] - A[0]) / len, uy = (B[1] - A[1]) / len, hh = 9;
+      ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash([]);
+      ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0] - ux * hh * 0.7, B[1] - uy * hh * 0.7); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(B[0], B[1]);
+      ctx.lineTo(B[0] - ux * hh - uy * hh * 0.5, B[1] - uy * hh + ux * hh * 0.5);
+      ctx.lineTo(B[0] - ux * hh + uy * hh * 0.5, B[1] - uy * hh - ux * hh * 0.5);
+      ctx.closePath(); ctx.fillStyle = color; ctx.fill();
+    }
+
+    path(pts, color, width = 2, dash) {
+      const ctx = this.ctx;
+      ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash(dash || []);
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      let pen = false;
+      for (const p of pts) {
+        if (!p) { pen = false; continue; }
+        const P = this.project(p);
+        if (pen) ctx.lineTo(P[0], P[1]); else { ctx.moveTo(P[0], P[1]); pen = true; }
+      }
+      ctx.stroke(); ctx.setLineDash([]);
+    }
+
+    poly(pts, stroke, fill, width = 1) {
+      const ctx = this.ctx;
+      ctx.beginPath();
+      pts.forEach((p, i) => { const P = this.project(p); i ? ctx.lineTo(P[0], P[1]) : ctx.moveTo(P[0], P[1]); });
+      ctx.closePath();
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = width; ctx.setLineDash([]); ctx.stroke(); }
+    }
+
+    /* Rellena la envolvente convexa de los puntos proyectados */
+    hull(pts, fill) {
+      const P = pts.map(p => this.project(p)).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+      const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+      const lower = [], upper = [];
+      for (const p of P) { while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0) lower.pop(); lower.push(p); }
+      for (let i = P.length - 1; i >= 0; i--) { const p = P[i]; while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0) upper.pop(); upper.push(p); }
+      const h = lower.slice(0, -1).concat(upper.slice(0, -1));
+      const ctx = this.ctx;
+      ctx.beginPath(); h.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath();
+      ctx.fillStyle = fill; ctx.fill();
+    }
+
+    dot(p, color, r = 5) {
+      const ctx = this.ctx, P = this.project(p);
+      ctx.beginPath(); ctx.arc(P[0], P[1], r, 0, Math.PI * 2);
+      ctx.fillStyle = color; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
+    }
+
+    text(s, p, color = COLORS.ink, dx = 6, dy = -6, font) {
+      const ctx = this.ctx, P = this.project(p);
+      ctx.font = font || '600 13px Inter, system-ui, sans-serif';
+      ctx.fillStyle = color; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,.9)';
+      ctx.strokeText(s, P[0] + dx, P[1] + dy); ctx.fillText(s, P[0] + dx, P[1] + dy);
+    }
+
+    render() {
+      this.ctx.clearRect(0, 0, this.w, this.h);
+      this.draw(this);
+    }
+  }
+
   global.Plot = Plot;
+  global.View3D = View3D;
   global.PC = COLORS;
 })(window);

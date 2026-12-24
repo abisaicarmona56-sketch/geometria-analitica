@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Geometría Analítica — Todo en un solo lugar</title>
-  <meta name="claude:search" content="Guía interactiva en español de geometría analítica con teoría, fórmulas, ejemplos resueltos y autoevaluación. Cubre plano cartesiano, recta, circunferencia, parábola, elipse, hipérbola, cónicas generales, rotación de ejes, coordenadas polares y paramétricas. Tiene gráficas en papel cuadriculado donde se arrastran puntos y se mueven deslizadores.">
+  <meta name="claude:search" content="Guía interactiva en español para aprender geometría analítica de forma visual. Tiene teoría, fórmulas pintadas con los mismos colores que sus gráficas, ejemplos resueltos que se abren en una gráfica y una ruta de aprendizaje que guarda el avance. Cubre plano cartesiano, distancia, pendiente, recta, circunferencia, parábola, elipse, hipérbola, ecuación general, rotación de ejes, polares, paramétricas y puntos en 3D. Incluye gráficas con puntos arrastrables, animaciones (Pitágoras, pendiente, lugares geométricos, cono cortado por un plano, completar el cuadrado, parábola con dobleces de papel), retos de igualar ecuaciones y un quiz con preguntas de gráficas.">
   <meta name="description" content="Guía completa e interactiva de geometría analítica: plano cartesiano, recta, circunferencia, parábola, elipse, hipérbola, coordenadas polares y más.">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
   <link rel="stylesheet" href="css/styles.css">
@@ -17,6 +17,7 @@
   <aside class="sidebar" id="sidebar">
     <p class="brand">Geometría <span>Analítica</span></p>
     <p class="tag">Teoría, fórmulas, laboratorios interactivos y ejercicios.</p>
+    <div class="side-prog"><div class="bar"><i id="sideBar"></i></div><span id="sideTxt">0 de 19 temas aprendidos</span></div>
     <input type="search" id="navSearch" placeholder="Buscar tema…" aria-label="Buscar tema">
     <nav>
       <ol id="navList">
@@ -50,10 +51,23 @@
       <h1>Geometría analítica,<br><em>de punta a punta.</em></h1>
       <p>Estudiar figuras con álgebra y álgebra con figuras. Aquí tienes toda la teoría del curso, las fórmulas que necesitas, ejemplos resueltos y laboratorios donde puedes mover puntos y deslizar parámetros para ver qué pasa.</p>
       <div class="chips">
-        <span class="chip">21 temas</span><span class="chip">16 laboratorios interactivos</span><span class="chip">Ejemplos resueltos</span><span class="chip">Autoevaluación</span>
+        <span class="chip">21 temas</span><span class="chip">24 gráficas interactivas</span><span class="chip">Animaciones paso a paso</span><span class="chip">Retos y juegos</span><span class="chip">Quiz con gráficas</span>
       </div>
-      <p class="hint" style="margin-top:14px">Consejo: en las gráficas puedes <b>arrastrar los puntos</b> y usar la <b>rueda del ratón</b> para acercar o alejar.</p>
+      <div class="howto">
+        <div><b>✋ Arrastra</b> los puntos que tienen un anillo.</div>
+        <div><b>🎚 Desliza</b> los controles y mira cómo cambia la figura.</div>
+        <div><b>▶ Reproduce</b> las animaciones para ver la idea en movimiento.</div>
+        <div><b>🎯 Acepta los retos</b>: mueve la figura hasta igualar la ecuación.</div>
+      </div>
+      <p class="hint colors">🎨 <b>Los colores tienen significado:</b> cada parte de una fórmula se pinta del mismo color que su dibujo en la gráfica. Por ejemplo, en $\azul{d}=\sqrt{\oro{\Delta x}^2+\verde{\Delta y}^2}$ la distancia es azul, el avance horizontal dorado y el vertical verde. Usa los botones <b>+ / −</b> de cada gráfica (o Ctrl + rueda del ratón) para acercar o alejar.</p>
     </header>
+
+    <div class="ruta-box">
+      <div class="ruta-head"><h2>Tu ruta de aprendizaje</h2><span id="rutaTxt"></span></div>
+      <div class="bar big"><i id="rutaBar"></i></div>
+      <div id="ruta" class="ruta"></div>
+      <p class="hint">Avanza estación por estación. Al terminar un tema pulsa <b>Marcar como aprendido</b> al final de la sección: la estación se pinta de verde y tu avance se guarda en este navegador.</p>
+    </div>
 
     <!-- 1 -->
     <section class="topic" id="plano">
@@ -85,9 +99,9 @@
         <div class="lab-body">
           <canvas class="plot" id="c-plano"></canvas>
           <div class="controls">
-            <p class="hint">Haz clic en cualquier lugar de la gráfica para colocar un punto. Se redondea a medias unidades.</p>
+            <p class="hint">Haz clic en cualquier lugar de la gráfica para colocar un punto: unas flechas te muestran el camino, primero en <b style="color:#b7791f">x</b> y después en <b style="color:#2f7d4f">y</b>. ¿Ya le entendiste? Juega el reto de 5 rondas.</p>
             <div class="out" id="o-plano">Haz clic en el plano…</div>
-            <div class="row"><button class="ghost" id="b-plano-clear">Borrar puntos</button></div>
+            <div class="row"><button type="button" id="b-plano-reto">🎯 Reto: ubica puntos</button><button type="button" class="ghost" id="b-plano-clear">Borrar puntos</button></div>
           </div>
         </div>
       </div>
@@ -97,22 +111,26 @@
     <section class="topic" id="distancia">
       <header><span class="num">02</span><h2>Distancia entre dos puntos y punto medio</h2></header>
       <p>La distancia entre $P_1(x_1,y_1)$ y $P_2(x_2,y_2)$ se obtiene con el teorema de Pitágoras: los catetos son $|x_2-x_1|$ y $|y_2-y_1|$.</p>
-      <div class="formula"><span class="label">Distancia</span>$$d(P_1,P_2)=\sqrt{(x_2-x_1)^2+(y_2-y_1)^2}$$</div>
-      <div class="formula"><span class="label">Punto medio</span>$$M=\left(\frac{x_1+x_2}{2},\;\frac{y_1+y_2}{2}\right)$$</div>
+      <div class="formula"><span class="label">Distancia</span>$$\azul{d}(P_1,P_2)=\sqrt{(\oro{x_2-x_1})^2+(\verde{y_2-y_1})^2}=\sqrt{\oro{\Delta x}^2+\verde{\Delta y}^2}$$</div>
+      <div class="formula"><span class="label">Punto medio</span>$$\morado{M}=\left(\frac{x_1+x_2}{2},\;\frac{y_1+y_2}{2}\right)$$<span class="hint">El punto medio es el promedio: está justo a la mitad del camino en x y a la mitad en y.</span></div>
       <div class="example"><strong>Ejemplo</strong>
         Halla la distancia y el punto medio entre $A(-2,3)$ y $B(4,-5)$.
         <details class="solution"><summary>Ver solución</summary>
           $d=\sqrt{(4-(-2))^2+(-5-3)^2}=\sqrt{36+64}=\sqrt{100}=10$.<br>
           $M=\left(\frac{-2+4}{2},\frac{3+(-5)}{2}\right)=(1,-1)$.
         </details>
+        <button type="button" class="ver-graf" data-lab="dist" data-set='{"A":[-2,3],"B":[4,-5]}'>📈 Ver en la gráfica</button>
       </div>
       <div class="tip"><b>Aplicaciones:</b> verificar si un triángulo es isósceles, equilátero o rectángulo (comparando lados y usando Pitágoras), comprobar si tres puntos son colineales ($d_{AB}+d_{BC}=d_{AC}$), o hallar un punto equidistante de otros.</div>
       <div class="lab">
         <div class="lab-title">Laboratorio · Arrastra A y B</div>
         <div class="lab-body">
           <canvas class="plot" id="c-dist"></canvas>
-          <div class="controls"><div class="out" id="o-dist"></div>
-            <div class="legend"><span><i style="background:#2a5d9f"></i>segmento</span><span><i style="background:#b7791f"></i>catetos</span><span><i style="background:#2f7d4f"></i>punto medio</span></div>
+          <div class="controls">
+            <label class="chk"><input type="checkbox" id="k-dist-sq" checked> Ver los cuadrados de Pitágoras</label>
+            <div class="out" id="o-dist"></div>
+            <div class="legend"><span><i style="background:#2a5d9f"></i>distancia d</span><span><i style="background:#b7791f"></i>Δx</span><span><i style="background:#2f7d4f"></i>Δy</span><span><i style="background:#7a3fa0"></i>punto medio M</span></div>
+            <p class="hint">Arrastra A y B. Con los valores iniciales cuenta los cuadritos: 16 dorados + 9 verdes = 25 azules.</p>
           </div>
         </div>
       </div>
@@ -121,7 +139,7 @@
     <!-- 3 -->
     <section class="topic" id="division">
       <header><span class="num">03</span><h2>División de un segmento en una razón dada</h2></header>
-      <p>El punto $P(x,y)$ divide al segmento dirigido $\overline{P_1P_2}$ en la razón $r=\dfrac{\overline{P_1P}}{\overline{PP_2}}$.</p>
+      <p>El punto $P(x,y)$ divide al segmento dirigido $\overline{P_1P_2}$ en la razón $r=\dfrac{\morado{\overline{P_1P}}}{\oro{\overline{PP_2}}}$.</p>
       <div class="formula"><span class="label">Coordenadas del punto de división</span>$$x=\frac{x_1+r\,x_2}{1+r},\qquad y=\frac{y_1+r\,y_2}{1+r},\qquad r\neq -1$$</div>
       <ul>
         <li>Si $r>0$, $P$ está <b>entre</b> $P_1$ y $P_2$ (división interna). Con $r=1$ se obtiene el punto medio.</li>
@@ -134,6 +152,8 @@
           Con $r=\tfrac12$: $x=\frac{-3+\frac12\cdot 6}{\frac32}=0,\;y=\frac{1+\frac12\cdot7}{\frac32}=3 \Rightarrow (0,3)$.<br>
           Con $r=2$: $x=\frac{-3+12}{3}=3,\;y=\frac{1+14}{3}=5 \Rightarrow (3,5)$.
         </details>
+        <button type="button" class="ver-graf" data-lab="div" data-set='{"P1":[-3,1],"P2":[6,7],"r":0.5}'>📈 Ver r = ½</button>
+        <button type="button" class="ver-graf" data-lab="div" data-set='{"P1":[-3,1],"P2":[6,7],"r":2}'>📈 Ver r = 2</button>
       </div>
       <div class="lab">
         <div class="lab-title">Laboratorio · Razón r</div>
@@ -142,7 +162,7 @@
           <div class="controls">
             <label>r <input type="range" id="s-div-r" min="-5" max="5" step="0.1" value="2"><span class="v" id="v-div-r"></span></label>
             <div class="out" id="o-div"></div>
-            <p class="hint">Arrastra $P_1$ y $P_2$. Observa qué pasa cuando $r$ es negativo o tiende a $-1$.</p>
+            <p class="hint">Arrastra $P_1$ y $P_2$. Con $r$ positivo, la barra de colores muestra en cuántos pedazos iguales se parte el segmento. Observa qué pasa cuando $r$ es negativo o se acerca a $-1$.</p>
           </div>
         </div>
       </div>
@@ -152,7 +172,7 @@
     <section class="topic" id="pendiente">
       <header><span class="num">04</span><h2>Pendiente y ángulo de inclinación</h2></header>
       <p>El <b>ángulo de inclinación</b> $\theta$ de una recta es el que forma con el eje $x$ positivo, medido en sentido antihorario ($0^\circ \le \theta < 180^\circ$). La <b>pendiente</b> es su tangente.</p>
-      <div class="formula"><span class="label">Pendiente</span>$$m=\tan\theta=\frac{y_2-y_1}{x_2-x_1}=\frac{\Delta y}{\Delta x},\qquad x_1\ne x_2$$</div>
+      <div class="formula"><span class="label">Pendiente</span>$$m=\tan\rojo{\theta}=\frac{\verde{y_2-y_1}}{\oro{x_2-x_1}}=\frac{\verde{\Delta y}}{\oro{\Delta x}}=\frac{\text{lo que sube}}{\text{lo que avanza}},\qquad x_1\ne x_2$$</div>
       <div class="table-wrap"><table>
         <tr><th>Pendiente</th><th>Ángulo</th><th>Comportamiento</th></tr>
         <tr><td>$m>0$</td><td>$0^\circ<\theta<90^\circ$</td><td>Creciente (sube de izquierda a derecha)</td></tr>
@@ -161,11 +181,28 @@
         <tr><td>No definida</td><td>$\theta=90^\circ$</td><td>Vertical</td></tr>
       </table></div>
       <div class="tip">Para obtener el ángulo: $\theta=\arctan m$ y, si $m<0$, suma $180^\circ$.</div>
+      <div class="lab visual">
+        <div class="lab-title">Visualízalo · El pendientómetro</div>
+        <div class="lab-body">
+          <canvas class="plot" id="c-fan"></canvas>
+          <div class="controls">
+            <p>Gira la recta morada: mientras más empinada, más grande es su pendiente. Las rectas tenues son referencias (azules: pendiente positiva; rojas: negativa).</p>
+            <label>θ <input type="range" id="s-fan-t" min="0" max="179" step="1" value="35"><span class="v" id="v-fan-t"></span></label>
+            <div class="row"><button type="button" id="b-fan">▶ Girar la recta</button></div>
+            <div class="out" id="o-fan"></div>
+            <p class="hint">El triangulito es la idea clave: avanzas <b style="color:#b7791f">1</b> a la derecha y subes (o bajas) <b style="color:#2f7d4f">m</b>.</p>
+          </div>
+        </div>
+      </div>
       <div class="lab">
         <div class="lab-title">Laboratorio · Pendiente</div>
         <div class="lab-body">
           <canvas class="plot" id="c-pend"></canvas>
-          <div class="controls"><div class="out" id="o-pend"></div></div>
+          <div class="controls">
+            <label class="chk"><input type="checkbox" id="k-pend-esc" checked> Ver la escalera: cada escalón avanza 1 y sube m</label>
+            <div class="out" id="o-pend"></div>
+            <p class="hint">Arrastra A y B. Si la recta baja, los escalones van hacia abajo: la pendiente es negativa.</p>
+          </div>
         </div>
       </div>
     </section>
@@ -176,9 +213,9 @@
       <p>La recta es el lugar geométrico de los puntos tales que, tomados dos cualesquiera, la pendiente calculada con ellos es siempre la misma. Su ecuación es de <b>primer grado</b> en $x$ y $y$.</p>
       <div class="grid-2">
         <div class="formula"><span class="label">Punto–pendiente</span>$$y-y_1=m(x-x_1)$$</div>
-        <div class="formula"><span class="label">Pendiente–ordenada al origen</span>$$y=mx+b$$</div>
+        <div class="formula"><span class="label">Pendiente–ordenada al origen</span>$$y=\rojo{m}x+\verde{b}$$</div>
         <div class="formula"><span class="label">Dos puntos (cartesiana)</span>$$\frac{y-y_1}{x-x_1}=\frac{y_2-y_1}{x_2-x_1}$$</div>
-        <div class="formula"><span class="label">Simétrica (abscisa y ordenada al origen)</span>$$\frac{x}{a}+\frac{y}{b}=1$$</div>
+        <div class="formula"><span class="label">Simétrica (abscisa y ordenada al origen)</span>$$\frac{x}{\oro{a}}+\frac{y}{\verde{b}}=1$$</div>
         <div class="formula"><span class="label">General</span>$$Ax+By+C=0,\quad m=-\frac{A}{B},\; b=-\frac{C}{B},\; a=-\frac{C}{A}$$</div>
         <div class="formula"><span class="label">Normal (Hesse)</span>$$x\cos\omega+y\sin\omega-p=0$$<span class="hint">Se obtiene dividiendo la general entre $\pm\sqrt{A^2+B^2}$ (signo opuesto a $C$).</span></div>
       </div>
@@ -189,12 +226,28 @@
           $m=\frac{8-2}{4-1}=2$. Punto–pendiente: $y-2=2(x-1)$. Pendiente–ordenada: $y=2x$ ($b=0$).
           General: $2x-y=0$. Como pasa por el origen, no tiene forma simétrica.
         </details>
+        <button type="button" class="ver-graf" data-lab="recta" data-set='{"A":[1,2],"B":[4,8]}'>📈 Ver en la gráfica</button>
       </div>
       <div class="lab">
         <div class="lab-title">Laboratorio · Recta por dos puntos (todas las formas)</div>
         <div class="lab-body">
           <canvas class="plot" id="c-recta"></canvas>
-          <div class="controls"><div class="out" id="o-recta"></div></div>
+          <div class="controls"><div class="out" id="o-recta"></div>
+            <p class="hint">Arrastra A y B. El punto verde es la ordenada al origen <b style="color:#2f7d4f">b</b> y el dorado la abscisa al origen <b style="color:#b7791f">a</b>.</p>
+          </div>
+        </div>
+      </div>
+      <div class="lab">
+        <div class="lab-title">Laboratorio · ¿Qué hacen m y b?</div>
+        <div class="lab-body">
+          <canvas class="plot" id="c-mb"></canvas>
+          <div class="controls">
+            <label>m <input type="range" id="s-mb-m" min="-4" max="4" step="0.25" value="1"><span class="v" id="v-mb-m"></span></label>
+            <label>b <input type="range" id="s-mb-b" min="-6" max="6" step="0.5" value="2"><span class="v" id="v-mb-b"></span></label>
+            <div class="row"><label class="chk"><input type="checkbox" id="k-mb-rastro" checked> Dejar rastro</label><button type="button" class="ghost" id="b-mb-clear">Borrar rastro</button></div>
+            <div class="out" id="o-mb"></div>
+            <p class="hint">Mueve solo <b style="color:#2f7d4f">b</b>: la recta sube o baja sin girar (salen rectas paralelas). Mueve solo <b style="color:#c2412d">m</b>: la recta gira alrededor del punto (0, b).</p>
+          </div>
         </div>
       </div>
     </section>
@@ -203,8 +256,8 @@
     <section class="topic" id="relaciones">
       <header><span class="num">06</span><h2>Paralelas, perpendiculares, ángulo e intersección</h2></header>
       <div class="grid-2">
-        <div class="formula"><span class="label">Paralelas</span>$$L_1\parallel L_2 \iff m_1=m_2$$</div>
-        <div class="formula"><span class="label">Perpendiculares</span>$$L_1\perp L_2 \iff m_1\cdot m_2=-1$$</div>
+        <div class="formula"><span class="label">Paralelas</span>$$\azul{L_1}\parallel \rojo{L_2} \iff \azul{m_1}=\rojo{m_2}$$</div>
+        <div class="formula"><span class="label">Perpendiculares</span>$$\azul{L_1}\perp \rojo{L_2} \iff \azul{m_1}\cdot \rojo{m_2}=-1$$</div>
       </div>
       <div class="formula"><span class="label">Ángulo entre dos rectas (de L₁ a L₂, antihorario)</span>$$\tan\alpha=\frac{m_2-m_1}{1+m_1m_2}$$</div>
       <p>En forma general $A_1x+B_1y+C_1=0$ y $A_2x+B_2y+C_2=0$: son paralelas si $\frac{A_1}{A_2}=\frac{B_1}{B_2}$, coincidentes si además $\frac{A_1}{A_2}=\frac{C_1}{C_2}$, y perpendiculares si $A_1A_2+B_1B_2=0$.</p>
@@ -215,6 +268,19 @@
         <details class="solution"><summary>Ver solución</summary>
           $m_1=\frac34 \Rightarrow m_2=-\frac43$. $y+1=-\frac43(x-2)\Rightarrow 3y+3=-4x+8 \Rightarrow 4x+3y-5=0$.
         </details>
+      </div>
+      <div class="lab visual">
+        <div class="lab-title">Visualízalo · ¿Por qué m₁ · m₂ = −1?</div>
+        <div class="lab-body">
+          <canvas class="plot" id="c-perp"></canvas>
+          <div class="controls">
+            <p>Una recta con su triángulo de pendiente: avanza <b style="color:#b7791f">a</b> y sube <b style="color:#2f7d4f">b</b>. Gírala 90° y fíjate qué les pasa a los lados del triángulo.</p>
+            <label>a <input type="range" id="s-perp-a" min="1" max="4" step="1" value="3"><span class="v" id="v-perp-a"></span></label>
+            <label>b <input type="range" id="s-perp-b" min="1" max="4" step="1" value="2"><span class="v" id="v-perp-b"></span></label>
+            <div class="row"><button type="button" id="b-perp">▶ Girar 90°</button></div>
+            <div class="out" id="o-perp"></div>
+          </div>
+        </div>
       </div>
       <div class="lab">
         <div class="lab-title">Laboratorio · Dos rectas</div>
@@ -235,7 +301,7 @@
     <!-- 7 -->
     <section class="topic" id="distancia-recta">
       <header><span class="num">07</span><h2>Distancia de un punto a una recta</h2></header>
-      <div class="formula"><span class="label">Punto P(x₁, y₁) a la recta Ax + By + C = 0</span>$$d=\frac{|Ax_1+By_1+C|}{\sqrt{A^2+B^2}}$$</div>
+      <div class="formula"><span class="label">Punto P(x₁, y₁) a la recta Ax + By + C = 0</span>$$\rojo{d}=\frac{|Ax_1+By_1+C|}{\sqrt{A^2+B^2}}$$<span class="hint">Es la longitud del camino <b>perpendicular</b> (el más corto) desde el punto hasta la recta.</span></div>
       <div class="formula"><span class="label">Entre rectas paralelas Ax + By + C₁ = 0 y Ax + By + C₂ = 0</span>$$d=\frac{|C_2-C_1|}{\sqrt{A^2+B^2}}$$</div>
       <div class="formula"><span class="label">Bisectrices de los ángulos entre dos rectas</span>$$\frac{A_1x+B_1y+C_1}{\sqrt{A_1^2+B_1^2}}=\pm\frac{A_2x+B_2y+C_2}{\sqrt{A_2^2+B_2^2}}$$</div>
       <div class="example"><strong>Ejemplo</strong>
@@ -243,6 +309,7 @@
         <details class="solution"><summary>Ver solución</summary>
           $d=\frac{|4(3)-3(-2)+12|}{\sqrt{16+9}}=\frac{|12+6+12|}{5}=\frac{30}{5}=6$.
         </details>
+        <button type="button" class="ver-graf" data-lab="dpr" data-set='{"A":4,"B":-3,"C":12,"P":[3,-2]}'>📈 Ver en la gráfica</button>
       </div>
       <div class="lab">
         <div class="lab-title">Laboratorio · Distancia punto–recta</div>
@@ -251,7 +318,8 @@
           <div class="controls">
             <label>A <input type="range" id="s-dpr-A" min="-5" max="5" step="0.5" value="1"><span class="v" id="v-dpr-A"></span></label>
             <label>B <input type="range" id="s-dpr-B" min="-5" max="5" step="0.5" value="-2"><span class="v" id="v-dpr-B"></span></label>
-            <label>C <input type="range" id="s-dpr-C" min="-10" max="10" step="0.5" value="2"><span class="v" id="v-dpr-C"></span></label>
+            <label>C <input type="range" id="s-dpr-C" min="-15" max="15" step="0.5" value="2"><span class="v" id="v-dpr-C"></span></label>
+            <label class="chk"><input type="checkbox" id="k-dpr-otros" checked> Comparar con otros caminos</label>
             <div class="out" id="o-dpr"></div>
             <p class="hint">Arrastra el punto $P$.</p>
           </div>
@@ -278,11 +346,11 @@
           <canvas class="plot" id="c-tri"></canvas>
           <div class="controls">
             <div class="row">
-              <label style="display:flex;gap:6px"><input type="checkbox" id="k-tri-G" checked> Baricentro</label>
-              <label style="display:flex;gap:6px"><input type="checkbox" id="k-tri-O" checked> Circuncentro</label>
-              <label style="display:flex;gap:6px"><input type="checkbox" id="k-tri-H"> Ortocentro</label>
-              <label style="display:flex;gap:6px"><input type="checkbox" id="k-tri-I"> Incentro</label>
-              <label style="display:flex;gap:6px"><input type="checkbox" id="k-tri-E"> Recta de Euler</label>
+              <label class="chk"><input type="checkbox" id="k-tri-G" checked> Baricentro</label>
+              <label class="chk"><input type="checkbox" id="k-tri-O" checked> Circuncentro</label>
+              <label class="chk"><input type="checkbox" id="k-tri-H"> Ortocentro</label>
+              <label class="chk"><input type="checkbox" id="k-tri-I"> Incentro</label>
+              <label class="chk"><input type="checkbox" id="k-tri-E"> Recta de Euler</label>
             </div>
             <div class="out" id="o-tri"></div>
           </div>
@@ -312,6 +380,26 @@
           $(x-1)^2+(y-2)^2=(x-5)^2+(y+4)^2 \Rightarrow -2x+1-4y+4=-10x+25+8y+16$<br>
           $\Rightarrow 8x-12y-36=0 \Rightarrow 2x-3y-9=0$. Es la <b>mediatriz</b> del segmento $AB$.
         </details>
+        <button type="button" class="ver-graf" data-lab="locus" data-set='{"tipo":"mediatriz"}'>📈 Ver cómo se traza</button>
+      </div>
+      <div class="lab visual" id="v-locus">
+        <div class="lab-title">Visualízalo · Trazador de lugares geométricos</div>
+        <div class="lab-body">
+          <canvas class="plot" id="c-locus"></canvas>
+          <div class="controls">
+            <p>Elige una condición. El punto <b>P</b> se mueve cumpliéndola siempre (mira que las medidas no cambian) y su rastro dibuja la curva.</p>
+            <div class="row">Condición: <select id="s-locus">
+              <option value="mediatriz">Igual distancia a A y a B</option>
+              <option value="circ">Distancia fija a un punto</option>
+              <option value="parab">Igual distancia a un punto y a una recta</option>
+              <option value="elip">Suma de distancias constante</option>
+              <option value="hip">Diferencia de distancias constante</option>
+            </select></div>
+            <label>avance <input type="range" id="s-locus-q" min="0" max="1" step="0.001" value="0.35"><span class="v" id="v-locus-q"></span></label>
+            <div class="row"><button type="button" id="b-locus">▶ Trazar</button></div>
+            <div class="out" id="o-locus"></div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -327,6 +415,31 @@
         <div class="formula def"><span class="label">Degeneradas</span>Punto, una recta o dos rectas (el plano pasa por el vértice)</div>
         <div class="formula def"><span class="label">Ecuación general</span>$Ax^2+Bxy+Cy^2+Dx+Ey+F=0$</div>
       </div>
+      <div class="lab visual">
+        <div class="lab-title">Visualízalo · Corta el cono con un plano</div>
+        <div class="cone-views">
+          <figure><canvas class="plot c3d" id="c-cone"></canvas><figcaption>El cono y el plano (arrastra para girarlos)</figcaption></figure>
+          <figure><canvas class="plot" id="c-cone2"></canvas><figcaption>Forma real del corte, vista de frente</figcaption></figure>
+        </div>
+        <div class="controls cone-controls">
+          <div>
+            <label>β <input type="range" id="s-cone-b" min="0" max="90" step="1" value="35"><span class="v" id="v-cone-b"></span></label>
+            <label>d <input type="range" id="s-cone-d" min="0" max="1.2" step="0.05" value="0.8"><span class="v" id="v-cone-d"></span></label>
+            <p class="hint">β: inclinación del plano (0° = horizontal). d: distancia del vértice al plano. Las paredes del cono tienen una inclinación de 60°.</p>
+            <div class="row presets">
+              <button type="button" class="ghost" data-cone="0,1">Circunferencia</button>
+              <button type="button" class="ghost" data-cone="35,0.8">Elipse</button>
+              <button type="button" class="ghost" data-cone="60,0.6">Parábola</button>
+              <button type="button" class="ghost" data-cone="80,0.5">Hipérbola</button>
+              <button type="button" class="ghost" data-cone="75,0">Degenerada</button>
+            </div>
+          </div>
+          <div>
+            <div id="m-cone"></div>
+            <div class="out" id="o-cone"></div>
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- 11 -->
@@ -334,8 +447,8 @@
       <header><span class="num">11</span><h2>La circunferencia</h2></header>
       <p>Lugar geométrico de los puntos que equidistan (distancia $r$, el <b>radio</b>) de un punto fijo $C(h,k)$, el <b>centro</b>.</p>
       <div class="grid-2">
-        <div class="formula"><span class="label">Canónica (centro en el origen)</span>$$x^2+y^2=r^2$$</div>
-        <div class="formula"><span class="label">Ordinaria (centro C(h,k))</span>$$(x-h)^2+(y-k)^2=r^2$$</div>
+        <div class="formula"><span class="label">Canónica (centro en el origen)</span>$$x^2+y^2=\oro{r}^2$$</div>
+        <div class="formula"><span class="label">Ordinaria (centro C(h,k))</span>$$(x-\azul{h})^2+(y-\azul{k})^2=\oro{r}^2$$</div>
       </div>
       <div class="formula"><span class="label">General</span>$$x^2+y^2+Dx+Ey+F=0,\qquad h=-\frac D2,\; k=-\frac E2,\; r=\frac12\sqrt{D^2+E^2-4F}$$</div>
       <ul>
@@ -350,6 +463,19 @@
           $(x^2-6x+9)+(y^2+4y+4)=12+9+4 \Rightarrow (x-3)^2+(y+2)^2=25$. Centro $(3,-2)$, radio $5$.
         </details>
       </div>
+      <div class="lab visual">
+        <div class="lab-title">Visualízalo · Completar el cuadrado con piezas</div>
+        <div class="lab-body">
+          <svg id="svg-cuad" class="cuad" viewBox="0 0 400 330" role="img" aria-label="Piezas de área: un cuadrado x², dos tiras y la esquina que falta"></svg>
+          <div class="controls">
+            <p>Piensa en $x^2$ como el área de un cuadrado y en $bx$ como la de un rectángulo. ¿Qué pieza falta para formar un cuadrado perfecto?</p>
+            <label>b <input type="range" id="s-cuad-b" min="2" max="8" step="2" value="6"><span class="v" id="v-cuad-b"></span></label>
+            <label>paso <input type="range" id="s-cuad-p" min="0" max="4" step="0.01" value="0"><span class="v" id="v-cuad-p"></span></label>
+            <div class="row"><button type="button" id="b-cuad">▶ Reproducir</button></div>
+            <div class="out" id="o-cuad"></div>
+          </div>
+        </div>
+      </div>
       <div class="lab">
         <div class="lab-title">Laboratorio · Circunferencia</div>
         <div class="lab-body">
@@ -358,8 +484,9 @@
             <label>h <input type="range" id="s-circ-h" min="-8" max="8" step="0.5" value="2"><span class="v" id="v-circ-h"></span></label>
             <label>k <input type="range" id="s-circ-k" min="-8" max="8" step="0.5" value="-1"><span class="v" id="v-circ-k"></span></label>
             <label>r <input type="range" id="s-circ-r" min="0.5" max="9" step="0.5" value="4"><span class="v" id="v-circ-r"></span></label>
-            <label style="display:flex;gap:6px"><input type="checkbox" id="k-circ-t" checked> Mostrar tangente en el punto T (arrástralo)</label>
+            <label class="chk"><input type="checkbox" id="k-circ-t" checked> Mostrar tangente en el punto T (arrástralo)</label>
             <div class="out" id="o-circ"></div>
+            <div class="reto" id="r-circ"></div>
             <h4>Calculadora: de la forma general a la ordinaria</h4>
             <div class="row calc">$x^2+y^2+$<input type="number" id="i-circ-D" value="-6">$x+$<input type="number" id="i-circ-E" value="4">$y+$<input type="number" id="i-circ-F" value="-12">$=0$</div>
             <div class="row"><button id="b-circ-calc">Calcular y graficar</button></div>
@@ -375,8 +502,8 @@
       <p>Lugar geométrico de los puntos que equidistan de un punto fijo (<b>foco</b> $F$) y de una recta fija (<b>directriz</b> $D$). La distancia del vértice al foco es $p$.</p>
       <div class="table-wrap"><table>
         <tr><th>Eje</th><th>Ecuación ordinaria</th><th>Foco</th><th>Directriz</th><th>Abre hacia</th></tr>
-        <tr><td>Horizontal</td><td>$(y-k)^2=4p(x-h)$</td><td>$(h+p,\,k)$</td><td>$x=h-p$</td><td>derecha si $p>0$, izquierda si $p<0$</td></tr>
-        <tr><td>Vertical</td><td>$(x-h)^2=4p(y-k)$</td><td>$(h,\,k+p)$</td><td>$y=k-p$</td><td>arriba si $p>0$, abajo si $p<0$</td></tr>
+        <tr><td>Horizontal</td><td>$(y-k)^2=4p(x-h)$</td><td>$\rojo{(h+p,\,k)}$</td><td>$\rojo{x=h-p}$</td><td>derecha si $p>0$, izquierda si $p<0$</td></tr>
+        <tr><td>Vertical</td><td>$(x-h)^2=4p(y-k)$</td><td>$\rojo{(h,\,k+p)}$</td><td>$\rojo{y=k-p}$</td><td>arriba si $p>0$, abajo si $p<0$</td></tr>
       </table></div>
       <ul>
         <li><b>Vértice</b> $V(h,k)$; <b>eje focal</b>: recta por $V$ y $F$.</li>
@@ -391,6 +518,20 @@
           $y^2-4y+4=8x-28+4 \Rightarrow (y-2)^2=8(x-3)$. $V(3,2)$, $4p=8\Rightarrow p=2$.
           Foco $(5,2)$, directriz $x=1$, $LR=8$. Abre hacia la derecha.
         </details>
+        <button type="button" class="ver-graf" data-lab="par" data-set='{"o":"h","h":3,"k":2,"p":2}'>📈 Ver en la gráfica</button>
+      </div>
+      <div class="lab visual">
+        <div class="lab-title">Visualízalo · Una parábola hecha con dobleces</div>
+        <div class="lab-body">
+          <canvas class="plot" id="c-fold"></canvas>
+          <div class="controls">
+            <p>Imagina una hoja con un punto <b style="color:#c2412d">F</b> y una recta. Dóblala para que F caiga sobre un punto <b style="color:#b7791f">D</b> de la recta y marca el pliegue. Repite con muchos puntos D…</p>
+            <label>dobleces <input type="range" id="s-fold" min="0" max="1" step="0.001" value="0.3"><span class="v" id="v-fold"></span></label>
+            <label class="chk"><input type="checkbox" id="k-fold-par"> Mostrar la parábola</label>
+            <div class="row"><button type="button" id="b-fold">▶ Doblar</button></div>
+            <div class="out" id="o-fold"></div>
+          </div>
+        </div>
       </div>
       <div class="lab">
         <div class="lab-title">Laboratorio · Parábola</div>
@@ -401,8 +542,10 @@
             <label>h <input type="range" id="s-par-h" min="-6" max="6" step="0.5" value="0"><span class="v" id="v-par-h"></span></label>
             <label>k <input type="range" id="s-par-k" min="-6" max="6" step="0.5" value="-2"><span class="v" id="v-par-k"></span></label>
             <label>p <input type="range" id="s-par-p" min="-4" max="4" step="0.25" value="1"><span class="v" id="v-par-p"></span></label>
-            <label style="display:flex;gap:6px"><input type="checkbox" id="k-par-d" checked> Mostrar propiedad foco–directriz</label>
+            <label class="chk"><input type="checkbox" id="k-par-d" checked> Mostrar propiedad foco–directriz</label>
+            <label class="chk"><input type="checkbox" id="k-par-r"> Rayos que rebotan hacia el foco (animado)</label>
             <div class="out" id="o-par"></div>
+            <div class="reto" id="r-par"></div>
           </div>
         </div>
       </div>
@@ -417,9 +560,9 @@
         <tr><td>Horizontal</td><td>$\dfrac{(x-h)^2}{a^2}+\dfrac{(y-k)^2}{b^2}=1$</td><td>$(h\pm a,\,k)$</td><td>$(h\pm c,\,k)$</td></tr>
         <tr><td>Vertical</td><td>$\dfrac{(x-h)^2}{b^2}+\dfrac{(y-k)^2}{a^2}=1$</td><td>$(h,\,k\pm a)$</td><td>$(h,\,k\pm c)$</td></tr>
       </table></div>
-      <div class="formula"><span class="label">Relaciones fundamentales</span>$$a^2=b^2+c^2,\qquad e=\frac ca<1,\qquad LR=\frac{2b^2}{a},\qquad \text{directrices: } x=h\pm\frac{a}{e}$$</div>
+      <div class="formula"><span class="label">Relaciones fundamentales</span>$$\rojo{a}^2=\verde{b}^2+\morado{c}^2,\qquad e=\frac{\morado{c}}{\rojo{a}}<1,\qquad LR=\frac{2b^2}{a},\qquad \text{directrices: } x=h\pm\frac{a}{e}$$</div>
       <ul>
-        <li>$2a$: eje mayor; $2b$: eje menor; $2c$: distancia focal.</li>
+        <li>$2\rojo{a}$: eje mayor; $2\verde{b}$: eje menor; $2\morado{c}$: distancia focal.</li>
         <li>Mientras más cerca está $e$ de $0$, más se parece a una circunferencia; cerca de $1$, más alargada.</li>
         <li>Forma general: $Ax^2+Cy^2+Dx+Ey+F=0$ con $A$ y $C$ del mismo signo y $A\neq C$.</li>
         <li>Las órbitas de los planetas son elipses con el Sol en un foco (1.ª ley de Kepler).</li>
@@ -430,6 +573,7 @@
           $9(x^2-4x+4)+4(y^2+2y+1)=-4+36+4 \Rightarrow 9(x-2)^2+4(y+1)^2=36 \Rightarrow \frac{(x-2)^2}{4}+\frac{(y+1)^2}{9}=1$.<br>
           Centro $(2,-1)$, $a=3$ (vertical), $b=2$, $c=\sqrt5$. Vértices $(2,2),(2,-4)$; focos $(2,-1\pm\sqrt5)$; $e=\frac{\sqrt5}{3}$; $LR=\frac83$.
         </details>
+        <button type="button" class="ver-graf" data-lab="elip" data-set='{"o":"v","h":2,"k":-1,"a":3,"b":2}'>📈 Ver en la gráfica</button>
       </div>
       <div class="lab">
         <div class="lab-title">Laboratorio · Elipse</div>
@@ -442,7 +586,10 @@
             <label>a <input type="range" id="s-elip-a" min="1" max="9" step="0.25" value="6"><span class="v" id="v-elip-a"></span></label>
             <label>b <input type="range" id="s-elip-b" min="0.5" max="9" step="0.25" value="4"><span class="v" id="v-elip-b"></span></label>
             <label>punto <input type="range" id="s-elip-t" min="0" max="6.283" step="0.01" value="1"><span class="v" id="v-elip-t"></span></label>
+            <label class="chk"><input type="checkbox" id="k-elip-abc" checked> Ver el triángulo de a, b y c</label>
+            <div class="row"><button type="button" id="b-elip-jard">▶ Método del jardinero</button></div>
             <div class="out" id="o-elip"></div>
+            <div class="reto" id="r-elip"></div>
           </div>
         </div>
       </div>
@@ -457,9 +604,9 @@
         <tr><td>Horizontal</td><td>$\dfrac{(x-h)^2}{a^2}-\dfrac{(y-k)^2}{b^2}=1$</td><td>$(h\pm a,\,k)$</td><td>$(h\pm c,\,k)$</td><td>$y-k=\pm\frac ba(x-h)$</td></tr>
         <tr><td>Vertical</td><td>$\dfrac{(y-k)^2}{a^2}-\dfrac{(x-h)^2}{b^2}=1$</td><td>$(h,\,k\pm a)$</td><td>$(h,\,k\pm c)$</td><td>$y-k=\pm\frac ab(x-h)$</td></tr>
       </table></div>
-      <div class="formula"><span class="label">Relaciones fundamentales</span>$$c^2=a^2+b^2,\qquad e=\frac ca>1,\qquad LR=\frac{2b^2}{a}$$</div>
+      <div class="formula"><span class="label">Relaciones fundamentales</span>$$\morado{c}^2=\rojo{a}^2+\verde{b}^2,\qquad e=\frac{\morado{c}}{\rojo{a}}>1,\qquad LR=\frac{2b^2}{a}$$</div>
       <ul>
-        <li>$2a$: eje transverso (real); $2b$: eje conjugado (imaginario).</li>
+        <li>$2\rojo{a}$: eje transverso (real); $2\verde{b}$: eje conjugado (imaginario); $2\morado{c}$: distancia focal.</li>
         <li><b>Hipérbola equilátera</b>: $a=b$, asíntotas perpendiculares, $e=\sqrt2$. Ejemplo: $xy=k$.</li>
         <li><b>Hipérbolas conjugadas</b>: comparten asíntotas, se intercambian los papeles de $a$ y $b$.</li>
         <li>Forma general: $Ax^2+Cy^2+Dx+Ey+F=0$ con $A$ y $C$ de signos opuestos.</li>
@@ -470,6 +617,7 @@
         <details class="solution"><summary>Ver solución</summary>
           $a=4$, $b=3$, $c=5$. Vértices $(\pm4,0)$, focos $(\pm5,0)$, $e=\frac54$, asíntotas $y=\pm\frac34x$, $LR=\frac{2\cdot9}{4}=\frac92$.
         </details>
+        <button type="button" class="ver-graf" data-lab="hip" data-set='{"o":"h","h":0,"k":0,"a":4,"b":3}'>📈 Ver en la gráfica</button>
       </div>
       <div class="lab">
         <div class="lab-title">Laboratorio · Hipérbola</div>
@@ -482,7 +630,10 @@
             <label>a <input type="range" id="s-hip-a" min="0.5" max="8" step="0.25" value="3"><span class="v" id="v-hip-a"></span></label>
             <label>b <input type="range" id="s-hip-b" min="0.5" max="8" step="0.25" value="2"><span class="v" id="v-hip-b"></span></label>
             <label>punto <input type="range" id="s-hip-t" min="-2.5" max="2.5" step="0.01" value="0.8"><span class="v" id="v-hip-t"></span></label>
+            <label class="chk"><input type="checkbox" id="k-hip-c"> Ver el círculo de radio c</label>
+            <div class="row"><button type="button" id="b-hip-trazar">▶ Trazar punto a punto</button></div>
             <div class="out" id="o-hip"></div>
+            <div class="reto" id="r-hip"></div>
           </div>
         </div>
       </div>
@@ -548,6 +699,7 @@
             <label>h <input type="range" id="s-trans-h" min="-5" max="5" step="0.5" value="1"><span class="v" id="v-trans-h"></span></label>
             <label>k <input type="range" id="s-trans-k" min="-5" max="5" step="0.5" value="1"><span class="v" id="v-trans-k"></span></label>
             <label>θ (°) <input type="range" id="s-trans-t" min="0" max="180" step="1" value="30"><span class="v" id="v-trans-t"></span></label>
+            <div class="row"><button type="button" id="b-trans-anim">▶ Ver el movimiento</button></div>
             <div class="out" id="o-trans"></div>
             <p class="hint">Arrastra el punto $P$. Los ejes nuevos $x'$, $y'$ se dibujan en morado (primero se traslada, luego se rota).</p>
           </div>
@@ -593,6 +745,7 @@
             <label>a <input type="range" id="s-pol-a" min="0.5" max="8" step="0.1" value="5"><span class="v" id="v-pol-a"></span></label>
             <label>n / b / e <input type="range" id="s-pol-n" min="0.1" max="8" step="0.1" value="3"><span class="v" id="v-pol-n"></span></label>
             <label>θ máx <input type="range" id="s-pol-t" min="0.1" max="12.57" step="0.01" value="6.28"><span class="v" id="v-pol-t"></span></label>
+            <div class="row"><button type="button" id="b-pol-anim">▶ Dibujar paso a paso</button></div>
             <div class="out" id="o-pol"></div>
             <h4>Conversor</h4>
             <div class="row calc">x <input type="number" id="i-pol-x" value="3" step="any"> y <input type="number" id="i-pol-y" value="4" step="any"><button class="ghost" id="b-pol-xy">→ polar</button></div>
@@ -631,7 +784,7 @@
               <option value="tiro">Tiro parabólico</option>
             </select></div>
             <label>t <input type="range" id="s-par2-t" min="0" max="1" step="0.001" value="1"><span class="v" id="v-par2-t"></span></label>
-            <div class="row"><button id="b-par2-play">▶ Animar</button></div>
+            <div class="row"><button type="button" id="b-par2-play">▶ Animar</button></div>
             <div class="out" id="o-param"></div>
           </div>
         </div>
@@ -643,7 +796,7 @@
       <header><span class="num">19</span><h2>Introducción a la geometría analítica del espacio</h2></header>
       <p>En el espacio un punto es una terna $(x,y,z)$; los tres planos coordenados dividen el espacio en ocho <b>octantes</b>.</p>
       <div class="grid-2">
-        <div class="formula"><span class="label">Distancia</span>$$d=\sqrt{(x_2-x_1)^2+(y_2-y_1)^2+(z_2-z_1)^2}$$</div>
+        <div class="formula"><span class="label">Distancia</span>$$d=\sqrt{(\rojo{x_2-x_1})^2+(\verde{y_2-y_1})^2+(\azul{z_2-z_1})^2}$$</div>
         <div class="formula"><span class="label">Punto medio</span>$$M=\left(\tfrac{x_1+x_2}{2},\tfrac{y_1+y_2}{2},\tfrac{z_1+z_2}{2}\right)$$</div>
         <div class="formula"><span class="label">Plano</span>$$Ax+By+Cz+D=0,\quad \vec n=(A,B,C)$$</div>
         <div class="formula"><span class="label">Recta (simétrica)</span>$$\frac{x-x_0}{a}=\frac{y-y_0}{b}=\frac{z-z_0}{c}$$</div>
@@ -651,6 +804,20 @@
         <div class="formula"><span class="label">Esfera</span>$$(x-h)^2+(y-k)^2+(z-l)^2=r^2$$</div>
       </div>
       <p><b>Cosenos directores</b> de una recta con dirección $(a,b,c)$: $\cos\alpha=\frac{a}{\sqrt{a^2+b^2+c^2}}$, etc., y cumplen $\cos^2\alpha+\cos^2\beta+\cos^2\gamma=1$. Las <b>superficies cuádricas</b> (elipsoide, paraboloide, hiperboloide, cono, cilindro) son el análogo 3D de las cónicas.</p>
+      <div class="lab">
+        <div class="lab-title">Laboratorio · Un punto en el espacio</div>
+        <div class="lab-body">
+          <canvas class="plot c3d" id="c-3d"></canvas>
+          <div class="controls">
+            <label>x <input type="range" id="s-3d-x" min="-4" max="4" step="0.5" value="3"><span class="v" id="v-3d-x"></span></label>
+            <label>y <input type="range" id="s-3d-y" min="-4" max="4" step="0.5" value="2"><span class="v" id="v-3d-y"></span></label>
+            <label>z <input type="range" id="s-3d-z" min="-4" max="4" step="0.5" value="2.5"><span class="v" id="v-3d-z"></span></label>
+            <label class="chk"><input type="checkbox" id="k-3d-d" checked> Ver la distancia al origen</label>
+            <div class="out" id="o-3d"></div>
+            <p class="hint">Arrastra la gráfica para girarla y verla desde otro lado. La caja punteada ayuda a ver la profundidad.</p>
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- 20 -->
@@ -686,7 +853,7 @@
     <!-- 21 -->
     <section class="topic" id="quiz">
       <header><span class="num">21</span><h2>Autoevaluación</h2></header>
-      <p>Responde las preguntas. Cada vez que pulses <b>Nuevas preguntas</b> se generan ejercicios con números distintos.</p>
+      <p>Responde las preguntas: unas son de cálculo y otras son <b>visuales</b> 👁 (relacionar una gráfica con su ecuación). Cada vez que pulses <b>Nuevas preguntas</b> se generan ejercicios distintos.</p>
       <div id="quizBox"></div>
       <div class="row" style="display:flex;gap:12px;align-items:center;margin-top:10px">
         <button id="b-quiz-new">Nuevas preguntas</button><span class="score" id="quizScore"></span>
@@ -698,6 +865,12 @@
 </div>
 <button class="to-top" id="toTop" aria-label="Volver arriba">↑</button>
 <script src="js/plot.js"></script>
-<script src="js/main.js"></script>
+<script src="js/util.js"></script>
+<script src="js/labs-rectas.js"></script>
+<script src="js/labs-conicas.js"></script>
+<script src="js/labs-otros.js"></script>
+<script src="js/visual.js"></script>
+<script src="js/quiz.js"></script>
+<script src="js/app.js"></script>
 </body>
 </html>
